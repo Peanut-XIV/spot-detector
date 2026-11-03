@@ -50,7 +50,8 @@ class CroppingSettingsBox(BaseSettingsBox):
         self.save_label:           QLabel      = QLabel("Save path:", self)
         self.save_path:            PathEdit    = PathEdit(PathType.Directory, "Save directory", self._previous_directory, self)
         self.min_radius_checkbox:    QCheckBox   = QCheckBox("minimum radius (% largest inscribed circle)", self)
-        self.min_radius_spinbox:     QSpinBox    = QSpinBox(self, suffix="%", minimum=0, maximum=200, value=70)
+        # TODO: centralize default values in a config file
+        self.min_radius_spinbox:     QSpinBox    = QSpinBox(self, suffix="%", minimum=0, maximum=200, value=90)
         self.max_radius_checkbox:    QCheckBox   = QCheckBox("Maximum radius (% largest inscribed circle)", self)
         self.max_radius_spinbox:     QSpinBox    = QSpinBox(self, suffix="%", minimum=0, maximum=200, value=110)
         self.test_cropping_button: QPushButton = QPushButton("Test Cropping on Selection", self)

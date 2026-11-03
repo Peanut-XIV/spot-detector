@@ -49,7 +49,8 @@ class KMeansDialog(QDialog):
         spinbox = QSpinBox(self)
         spinbox.setMinimum(2)
         spinbox.setMaximum(50)
-        spinbox.setValue(10)
+        # TODO: centralize default values in a config file
+        spinbox.setValue(25)
         self.count_spinbox = spinbox
         self.count_spinbox.valueChanged.connect(self.set_value)
         line1.addWidget(self.count_spinbox)
