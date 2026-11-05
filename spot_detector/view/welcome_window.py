@@ -23,7 +23,7 @@ from spot_detector.file_utils import get_local_data_dir
 from spot_detector.misc import canonical_path
 from spot_detector.model.project import Project
 from spot_detector.view.dialogs.dialogs import OpenProjectDialog
-from spot_detector.view.new_project_dialog import NewProjectDialog
+from spot_detector.view.dialogs.new_project_dialog import NewProjectDialog
 from spot_detector.view.welcome_window_interface import WelcomeWindowInterface
 
 
