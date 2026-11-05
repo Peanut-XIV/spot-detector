@@ -2,6 +2,8 @@
 
 There is currently no GUI testing framework used on this project, so I made a
 sequence of actions to execute to test the application and identify regressions.
+Some steps may be skipped if they concern a behavior irrelevent to the tested
+code.
 
 > Note: Whenever `PROJECT_LOCATION` appears, it refers to Spot Detector local repository
 > on your computer.
@@ -9,10 +11,10 @@ sequence of actions to execute to test the application and identify regressions.
 ## 0: Build the application
 
 [Rebuild the application](./rebuild_the_app.md) to apply the latest changes.
-If the application was never built before, make sure to correctly install the
-project first (No instruction available yet).
+If the application was never built before, please make sure to properly install
+the project first (see [Build the application \[WIP!\]](./build_the_app.md)).
 
-## 1: Project Creation
+## Project Creation
 
 For testing purposes, some reference files will need to be accessed. In the
 project, they are located under `tests/reference_data`. We will refer to this
@@ -34,7 +36,23 @@ location as `$REF_DATA` here.
 |  12  | Reopen the application. | The name and location of the new project appear in the recent projects list. |
 |  13  | In the menu, click on `File > Detection Settings` | The settings set previously should still be there. |
 
-## 2: Project Reloading and Image Processing
+## Project Reloading and Image Processing
+
+### Testing spinbox behavior and floating point number rounding
+
+Create a new project and go directly to Detection settings. No need to set a
+reference image. Select the first Category in the list on the right by
+double-clicking it. Enable Filter by area and set minimum to 4. Enable maximum
+if not already enabled and set it to 4 too. -> the minimum value should go down
+to 3. Lower the maximum value by clicking on the down arrow on the spinbox.
+Minimum should go down to 0 and not lower. Maximum should go down to 1 and not
+lower. Set maximum to a number with 6 significant digits (e.g. 1234.56). Click
+on apply at the bottom right of the window and reopen the detection settings
+panel, the values should not have changed. Click on cancel at the bottom right
+of the window and click on File > Save As. Save the project at a known
+location. Close the application. Reopen the application, open the project that
+was just saved and go to detection settings. Look for the "Filter by area"
+settings. The values should not have changed.
 
 ### Checking loading settings from file
 
