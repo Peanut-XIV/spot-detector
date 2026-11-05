@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 from pydantic_core.core_schema import FieldValidationInfo
 
 from spot_detector.custom_types import PixTuple, ShadeTable, ShadeTuple
+from spot_detector.model.canonical_types import CanonicalFloat
 
 
 class ChannelOrder(Enum):
@@ -143,10 +144,10 @@ def homogenous_color_table(levels: int) -> list[ShadeTuple]:
     return table
 
 
-class SimpleParam(BaseModel):
+class SimpleParam(BaseModel, validate_assignment=True):
     enabled: bool
-    mini: float = Field(ge=0, default=0)
-    maxi: float | None = None
+    mini: CanonicalFloat = Field(ge=0, default=0)
+    maxi: CanonicalFloat | None = None
 
     def __init__(self, /, **data: Any) -> None:  # pyright: ignore[reportExplicitAny, reportAny]
         super().__init__(**data)
@@ -168,14 +169,14 @@ class SimpleParam(BaseModel):
         return cls(enabled=enabled, mini=mini, maxi=maxi)
 
 
-class DetParams(BaseModel):
+class DetParams(BaseModel, validate_assignment=True):
     """
     The settings of openCV's SimpleBlobDetector, wrapped in
     an object for validation and serialization.
     """
 
     color_name: str
-    min_dist: float | None = Field(gt=0, default=None)
+    min_dist: CanonicalFloat | None = Field(gt=0, default=None)
     area:    SimpleParam = Field(default_factory=lambda: SimpleParam.from_defaults(False, 0, 4000))
     circ:    SimpleParam = Field(default_factory=lambda: SimpleParam.from_defaults(False, 0, 1))
     convex:  SimpleParam = Field(default_factory=lambda: SimpleParam.from_defaults(False, 0, 1))

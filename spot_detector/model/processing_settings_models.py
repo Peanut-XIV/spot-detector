@@ -3,6 +3,8 @@ from typing import Any
 from pydantic import BaseModel, Field, field_validator
 from pydantic_core.core_schema import FieldValidationInfo
 
+from spot_detector.model.canonical_types import CanonicalFloat
+
 
 class BaseProcessingSettings(BaseModel):
     def __init__(self, /, **data: Any) -> None:  # pyright: ignore[reportAny, reportExplicitAny]
@@ -37,25 +39,25 @@ class CroppingSettings(BaseProcessingSettings):
 # spot_detector/processing/image_validation/blur_calibration.py, qui reste la
 # source documentee des champs de valeur. Elles ne sont pas importees de la
 # pour ne pas faire dependre la couche modele d'OpenCV.
-class BlurDetectionSettings(BaseProcessingSettings):
+class BlurDetectionSettings(BaseProcessingSettings, validate_assignment=True):
     enabled: bool = Field(default=False)
-    reference_threshold: float = Field(default=0.10)  # Computed or selected threshold beneath which an image is too blurry
+    reference_threshold: CanonicalFloat = Field(default=0.10)  # Computed or selected threshold beneath which an image is too blurry
     min_particles: int = Field(ge=0, default=30)
-    min_occupation: float = Field(ge=0.0, default=1e-3)
+    min_occupation: CanonicalFloat = Field(ge=0.0, default=1e-3)
 
 
-class OverExposureDetectionSettings(BaseProcessingSettings):
+class OverExposureDetectionSettings(BaseProcessingSettings, validate_assignment=True):
     # Le controle de surexposition n'est pas encore implemente : ces deux
     # valeurs ne servent qu'a rendre le bloc constructible tant que enabled
     # est faux, et restent a fixer avec le controle lui-meme.
     enabled: bool = Field(default=False)
-    area_threshold: float = Field(default=0.0)  # between 0% overexposed area allowed to 100% overexposed area allowed
-    brightness_sensitivity: float = Field(default=0.0)  # proportion of most exposed values considered overexposed
+    area_threshold: CanonicalFloat = Field(default=0.0)  # between 0% overexposed area allowed to 100% overexposed area allowed
+    brightness_sensitivity: CanonicalFloat = Field(default=0.0)  # proportion of most exposed values considered overexposed
 
 
-class QualityReportingSettings(BaseProcessingSettings):
+class QualityReportingSettings(BaseProcessingSettings, validate_assignment=True):
     expected_diameter_px: int = Field(ge=0, default=6)  # expected diameter of the bright spots within the image
-    collar_fraction: float = Field(ge=0.0, default=0.5)   # fraction of the expected diameter. increases the measured area to better detect blur and overexposure
+    collar_fraction: CanonicalFloat = Field(ge=0.0, default=0.5)   # fraction of the expected diameter. increases the measured area to better detect blur and overexposure
 
     blur: BlurDetectionSettings = Field(default_factory=BlurDetectionSettings)
     overexposure: OverExposureDetectionSettings = Field(default_factory=OverExposureDetectionSettings)

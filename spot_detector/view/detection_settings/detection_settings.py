@@ -1,4 +1,6 @@
 import sys
+
+from PySide6.QtCore import Qt, Signal, Slot
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
@@ -6,12 +8,11 @@ from PySide6.QtWidgets import (
     QSplitter,
     QWidget,
 )
-from PySide6.QtCore import Qt, Slot, Signal
 
 from spot_detector.model.models import ColorAndParams, DetParams
 from spot_detector.view.detection_settings.hint_panel import HintPanel
-from spot_detector.view.detection_settings.settings_fields import SettingsFields
 from spot_detector.view.detection_settings.label_list_widget import LabelClassWidget
+from spot_detector.view.detection_settings.settings_fields import SettingsFields
 
 
 class DetectionSettings(QWidget):

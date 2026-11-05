@@ -128,6 +128,10 @@ class SimpleParamWidget(QGroupBox):
 
         self.hint_id: Hint = hint_id
 
+        self.step: float = step
+
+        self._block_update_signal: bool = False
+
         # Main Parameter Enabled checkbox
         layout = QVBoxLayout(self)
         layout.setObjectName("Simple_Param_layout")
@@ -137,16 +141,19 @@ class SimpleParamWidget(QGroupBox):
         layout.addWidget(self.enabled_checkbox)
 
         mini_layout = QHBoxLayout()
-        mini_layout.addWidget(QLabel("Minimum", self))
+        self.mini_label:QLabel = QLabel("Minimum", self)
+        mini_layout.addWidget(self.mini_label)
         self.mini_spinbox: QDoubleSpinBox = QDoubleSpinBox(self)
         self.mini_spinbox.setMinimum(0)
+
         # setting maximum with priority for the model
         if self.model.maxi is not None:
             self.mini_spinbox.setMaximum(self.model.maxi)
         elif maximum is not None:
             self.mini_spinbox.setMaximum(maximum)
+
         self.mini_spinbox.setValue(self.model.mini)
-        self.mini_spinbox.setSingleStep(step)
+        self.mini_spinbox.setSingleStep(self.step)
         self.mini_spinbox.setEnabled(self.model.enabled)
         mini_layout.addWidget(self.mini_spinbox)
 
@@ -163,7 +170,7 @@ class SimpleParamWidget(QGroupBox):
         self.maxi_spinbox.setMinimum(self.model.mini)
         if maximum is not None:
             self.maxi_spinbox.setMaximum(maximum)
-        self.maxi_spinbox.setSingleStep(step)
+        self.maxi_spinbox.setSingleStep(self.step)
 
         maxi_value = self.model.maxi or maximum or self.model.mini
         self.maxi_spinbox.setValue(maxi_value)
@@ -184,25 +191,65 @@ class SimpleParamWidget(QGroupBox):
             self.on_maxi_enabled_changed
         )
 
+        self.on_model_load()
+
     @Slot(float)
     def on_maxi_changed(self, value: float):
+        """updates the model
+        makes sure both min_spinbox and max_spinbox values are coherent.
+        In case of discrepancy, resolves the conflict.
+        Finally, emits a "modelChanged" signal.
         """
-        updates the model then send emits a "modelChanged" signal
-        """
-        # print("maximum changed")
-        self.mini_spinbox.setMaximum(value)
-        self.model.maxi = value
-        self.modelChanged.emit()
+        if self.mini_spinbox.value() >= value:
+            true_minimum = self.mini_spinbox.minimum()
+            prev_block_state = self._block_update_signal
+            self._block_update_signal = True
+
+            if value - self.step >= true_minimum:
+                self.mini_spinbox.setValue(value - self.step)
+            else:
+                self.mini_spinbox.setValue(true_minimum)
+                value = true_minimum + self.step
+                self.maxi_spinbox.setValue(value)
+
+            if not prev_block_state:
+                self._block_update_signal = prev_block_state
+
+        if self.maxi_spinbox.isEnabled():
+            self.mini_spinbox.setMaximum(value)
+            self.model.maxi = value
+        else:
+            self.model.maxi = None
+
+        if not self._block_update_signal:
+            self.modelChanged.emit()
 
     @Slot(float)
     def on_mini_changed(self, value: float):
+        """updates the model
+        makes sure both min_spinbox and max_spinbox values are coherent.
+        In case of discrepancy, resolves the conflict.
+        Finally, emits a "modelChanged" signal.
         """
-        updates the model then send emits a "modelChanged" signal
-        """
-        # print("minimum changed")
+        if self.maxi_spinbox.value() <= value:
+            true_maximum = self.maxi_spinbox.maximum()
+            prev_block_state = self._block_update_signal
+            self._block_update_signal = True
+
+            if value + self.step <= true_maximum:
+                self.maxi_spinbox.setValue(value + self.step)
+            else:
+                self.maxi_spinbox.setValue(true_maximum)
+                value = true_maximum - self.step
+                self.mini_spinbox.setValue(value)
+
+            if not prev_block_state:
+                self._block_update_signal = prev_block_state
+
         self.maxi_spinbox.setMinimum(value)
         self.model.mini = value
-        self.modelChanged.emit()
+        if not self._block_update_signal:
+            self.modelChanged.emit()
 
     @Slot(Qt.CheckState)
     def on_enabled_changed(self, state: Qt.CheckState):
@@ -212,7 +259,9 @@ class SimpleParamWidget(QGroupBox):
         # print("enabled state changed")
         enabled = checkState2Bool(state)
         maxi_enabled = checkState2Bool(self.maxi_enabled_checkbox.checkState())
+        self.mini_label.setEnabled(enabled)
         self.mini_spinbox.setEnabled(enabled)
+        self.maxi_enabled_checkbox.setEnabled(enabled)
         self.maxi_spinbox.setEnabled(enabled and maxi_enabled)
         self.model.enabled = enabled
         self.modelChanged.emit()
@@ -228,19 +277,25 @@ class SimpleParamWidget(QGroupBox):
         self.maxi_spinbox.setEnabled(enabled and maxi_enabled)
         if maxi_enabled:
             self.model.maxi = self.maxi_spinbox.value()
+            self.mini_spinbox.setMaximum(self.model.maxi)
         else:
             self.model.maxi = None
+            self.mini_spinbox.setMaximum(self.maxi_spinbox.maximum())
         self.modelChanged.emit()
 
     @Slot(SimpleParam)
     def load(self, model: SimpleParam):
         # print("Simple Param: loading model")
-        check_state = bool2CheckState(model.enabled)
+        self.model = model
+        self.on_model_load()
+
+    def on_model_load(self):
+        check_state = bool2CheckState(self.model.enabled)
         self.on_enabled_changed(check_state)
         self.enabled_checkbox.setCheckState(check_state)
-        self.mini_spinbox.setValue(model.mini)
-        if model.maxi is not None:
-            self.maxi_spinbox.setValue(model.maxi or model.mini)
+        self.mini_spinbox.setValue(self.model.mini)
+        if self.model.maxi is not None:
+            self.maxi_spinbox.setValue(self.model.maxi or self.model.mini)
         else:
             state = Qt.CheckState.Unchecked
             self.maxi_enabled_checkbox.setCheckState(state)
@@ -317,14 +372,8 @@ class NameField(QGroupBox):
 
 
 def checkState2Bool(check_state: Qt.CheckState) -> bool:
-    if check_state == Qt.CheckState.Checked:
-        return True
-    else:
-        return False
+    return check_state == Qt.CheckState.Checked
 
 
 def bool2CheckState(value: bool) -> Qt.CheckState:
-    if value:
-        return Qt.CheckState.Checked
-    else:
-        return Qt.CheckState.Unchecked
+    return Qt.CheckState.Checked if value else Qt.CheckState.Unchecked
