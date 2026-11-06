@@ -89,13 +89,15 @@ class SettingsFields(QWidget):
 
     @Slot(DetParams)
     def load(self, model: DetParams):
-        # print(f"Settings Field: [RX] loading model {model.color_name}")
+        # print(f"Settings Fields: [RX] loading model {model.color_name}")
+        # print("Settings Fields: Blocking outgoing signals")
         block_state = self.blockSignals(True)
         self.name_field.field.setText(model.color_name)
         self.min_dist.spinbox.setValue(model.min_dist or 0)
         self.area.load(model.area)
         self.convex.load(model.convex)
         self.circ.load(model.circ)
+        # print("Settings Fields: Unblocking outgoing signals")
         _ = self.blockSignals(block_state)
 
     @Slot()
@@ -133,8 +135,6 @@ class SimpleParamWidget(QGroupBox):
         self.hint_id: Hint = hint_id
 
         self.step: float = step
-
-        self._block_update_signal: bool = False
 
         # Main Parameter Enabled checkbox
         layout = QVBoxLayout(self)
@@ -206,8 +206,8 @@ class SimpleParamWidget(QGroupBox):
         """
         if self.mini_spinbox.value() >= value:
             true_minimum = self.mini_spinbox.minimum()
-            prev_block_state = self._block_update_signal
-            self._block_update_signal = True
+
+            prev_block_state = self.blockSignals(True)
 
             if value - self.step >= true_minimum:
                 self.mini_spinbox.setValue(value - self.step)
@@ -216,8 +216,7 @@ class SimpleParamWidget(QGroupBox):
                 value = true_minimum + self.step
                 self.maxi_spinbox.setValue(value)
 
-            if not prev_block_state:
-                self._block_update_signal = prev_block_state
+            _ = self.blockSignals(prev_block_state)
 
         if self.maxi_spinbox.isEnabled():
             self.mini_spinbox.setMaximum(value)
@@ -225,8 +224,7 @@ class SimpleParamWidget(QGroupBox):
         else:
             self.model.maxi = None
 
-        if not self._block_update_signal:
-            self.modelChanged.emit()
+        self.modelChanged.emit()
 
     @Slot(float)
     def on_mini_changed(self, value: float):
@@ -237,8 +235,8 @@ class SimpleParamWidget(QGroupBox):
         """
         if self.maxi_spinbox.value() <= value:
             true_maximum = self.maxi_spinbox.maximum()
-            prev_block_state = self._block_update_signal
-            self._block_update_signal = True
+
+            prev_block_state = self.blockSignals(True)
 
             if value + self.step <= true_maximum:
                 self.maxi_spinbox.setValue(value + self.step)
@@ -247,13 +245,11 @@ class SimpleParamWidget(QGroupBox):
                 value = true_maximum - self.step
                 self.mini_spinbox.setValue(value)
 
-            if not prev_block_state:
-                self._block_update_signal = prev_block_state
+            _ = self.blockSignals(prev_block_state)
 
         self.maxi_spinbox.setMinimum(value)
         self.model.mini = value
-        if not self._block_update_signal:
-            self.modelChanged.emit()
+        self.modelChanged.emit()
 
     @Slot(Qt.CheckState)
     def on_enabled_changed(self, state: Qt.CheckState):
@@ -294,6 +290,8 @@ class SimpleParamWidget(QGroupBox):
         self.on_model_load()
 
     def on_model_load(self):
+        # print("Simple Param: Blocking outgoing signals")
+        block_state = self.blockSignals(True)
         check_state = bool2CheckState(self.model.enabled)
         self.on_enabled_changed(check_state)
         self.enabled_checkbox.setCheckState(check_state)
@@ -304,6 +302,8 @@ class SimpleParamWidget(QGroupBox):
             state = Qt.CheckState.Unchecked
             self.maxi_enabled_checkbox.setCheckState(state)
             self.on_maxi_enabled_changed(state)
+        # print("Simple Param: Unblocking outgoing signals")
+        _ = self.blockSignals(block_state)
 
     @override
     def mousePressEvent(self, event: QMouseEvent) -> None:
