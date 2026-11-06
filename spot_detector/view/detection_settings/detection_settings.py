@@ -82,7 +82,7 @@ class DetectionSettings(QWidget):
 
 
 if __name__ == "__main__":
-    settings = ColorAndParams.from_prepopulated_defaults("white")
+    settings = ColorAndParams.from_defaults("white")
     settings.append_new_color("orang")
     app = QApplication(sys.argv)
     bidule = DetectionSettings(settings)

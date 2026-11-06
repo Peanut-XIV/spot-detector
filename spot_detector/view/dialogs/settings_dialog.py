@@ -56,7 +56,7 @@ class SettingsWindow(CustomModalDialog):
         The goal is to add default detection settings for any newly added class.
         """
         # get unique elements
-        labels = set([shade.get_label_id() for shade in self.model.shades])
+        labels = {shade.get_label_id() for shade in self.model.shades}
         labels = [label for label in labels if label != 0]
         label_count = len(labels)
         det_variant_count = len(self.model.det_params)
@@ -65,8 +65,8 @@ class SettingsWindow(CustomModalDialog):
 
 
 if __name__ == "__main__":
-    from PySide6.QtWidgets import QApplication, QMainWindow
     from PySide6.QtCore import Slot
+    from PySide6.QtWidgets import QApplication, QMainWindow
 
     class TestWindow(QMainWindow):
         def __init__(
@@ -84,7 +84,7 @@ if __name__ == "__main__":
 
         @Slot()
         def start_dialog(self):
-            default_model = ColorAndParams.from_prepopulated_defaults(
+            default_model = ColorAndParams.from_defaults(
                 color_name="white"
             )
             self.dump1 = default_model.model_dump_json()[:]

@@ -263,17 +263,14 @@ class ColorAndParams(BaseModel):
     det_params: list[DetParams]
 
     @classmethod
-    def from_defaults(cls, color_name: str = "color_1") -> Self:
-        return cls(
-            shades=[Shade.from_row(row) for row in homogenous_color_table(2)],
-            det_params=[DetParams.from_defaults(color_name)],
-        )
+    def from_defaults(cls, color_name: str = "default color category") -> Self:
+        shades = [Shade.from_row(row) for row in homogenous_color_table(2)]
+        color_names = [f"{color_name} {n}" for n in range(1, len(shades))]
+        params = [DetParams.from_defaults(name) for name in color_names]
 
-    @classmethod
-    def from_prepopulated_defaults(cls, color_name: str = "color_1") -> Self:
         return cls(
-            shades=[Shade.from_row(row) for row in homogenous_color_table(2)],
-            det_params=[DetParams.from_prepopulated_defaults(color_name)],
+            shades=shades,
+            det_params=params,
         )
 
     @classmethod
