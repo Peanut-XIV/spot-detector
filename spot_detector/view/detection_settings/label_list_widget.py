@@ -1,7 +1,7 @@
 import sys
 from typing import Self, TypeGuard, override
 
-from PySide6.QtCore import Qt, Signal, Slot
+from PySide6.QtCore import Qt, Signal, SignalInstance, Slot
 from PySide6.QtGui import QColor, QIcon, QKeyEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -188,7 +188,7 @@ class LabelClassListWidget(MoveListWidget):
     @Slot(QListWidgetItem)
     def onItemDoubleClicked(self, item: QListWidgetItem):
         if not LabelListItem.is_item(item):
-            print("item is not of class LabelListItem")
+            # print("item is not of class LabelListItem")
             return
         self.set_focused_item(item)
 
@@ -255,8 +255,6 @@ class LabelClassListWidget(MoveListWidget):
 
 
 class LabelClassWidget(QWidget):
-    model_list_changed: Signal = Signal(list)
-    class_focus_changed: Signal = Signal(DetParams)
     update_models: Signal = Signal(list)
     update_focused_model: Signal = Signal(DetParams)
 
@@ -271,8 +269,6 @@ class LabelClassWidget(QWidget):
         l1 = QVBoxLayout(self)
 
         self.list: LabelClassListWidget = LabelClassListWidget(model, parent)
-        _ = self.list.class_focus_changed.connect(self.class_focus_changed)
-        _ = self.list.model_list_changed.connect(self.model_list_changed)
         _ = self.update_focused_model.connect(self.list.update_focused_model)
         _ = self.update_models.connect(self.list.set_list)
         l1.addWidget(self.list)
@@ -301,6 +297,14 @@ class LabelClassWidget(QWidget):
         _ = self.insert_button.clicked.connect(self.list.insert_new_after_focused_item)
 
         self.setLayout(l1)
+
+    @property
+    def model_list_changed(self) -> SignalInstance:
+        return self.list.model_list_changed
+
+    @property
+    def class_focus_changed(self) -> SignalInstance:
+        return self.list.class_focus_changed
 
 
 if __name__ == "__main__":
