@@ -1,22 +1,22 @@
 import sys
-from typing import TypeGuard
-from typing_extensions import override
+from typing import Self, TypeGuard, override
 
-from PySide6.QtCore import Signal, Slot, Qt
-from PySide6.QtGui import QIcon, QPixmap, QKeyEvent
+from PySide6.QtCore import Qt, Signal, Slot
+from PySide6.QtGui import QColor, QIcon, QKeyEvent
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
     QListWidget,
     QListWidgetItem,
     QPushButton,
-    QWidget,
+    QStyle,
     QVBoxLayout,
+    QWidget,
 )
 
+from spot_detector import rc_icons  # WARN: Do not remove  # pyright: ignore[reportUnusedImport] # noqa: F401
 from spot_detector.model.models import DetParams
 from spot_detector.view.base_list_widget import MoveListWidget
-from spot_detector import rc_icons  # noqa: F401 WARN: Do not remove
 
 
 class LabelListItem(QListWidgetItem):
@@ -27,14 +27,15 @@ class LabelListItem(QListWidgetItem):
         focused: bool = False,
         listview: QListWidget | None = None,
     ):
-        self.checked_icon = QIcon(":resources/icons/select_on_64.png")
-        self.unchecked_icon = QPixmap(":resources/icons/select_off_64.png")
-        icon = self.checked_icon if focused else self.unchecked_icon
         name_str = f"{index + 1} - {model.color_name}"
-        super().__init__(icon, name_str, listview)
+        super().__init__(name_str, listview)
+        self.checked_icon: QIcon = QIcon(":resources/icons/select_icon/select_on_64.png")
+        self.unchecked_icon: QIcon = QIcon(":resources/icons/select_icon/select_off_64.png")
+
+        self.set_focused_state(focused)
 
         self.index: int = index
-        self.model = model.model_copy(deep=True)
+        self.model: DetParams = model.model_copy(deep=True)
         self.update_text()
 
     @Slot()
@@ -44,14 +45,34 @@ class LabelListItem(QListWidgetItem):
 
     @Slot(bool)
     def set_focused_state(self, focused: bool):
+        base_brush = self.listWidget().palette().base()
         if focused:
             self.setIcon(self.checked_icon)
+            base_color = base_brush.color()
+            new_color = blend_colors(QColor("green"), base_color)
+            self.setBackground(new_color)
         else:
             self.setIcon(self.unchecked_icon)
+            self.setBackground(base_brush)
 
     def set_index(self, index: int):
         self.index = index
         self.update_text()
+
+    @classmethod
+    def is_item(cls, item: QListWidgetItem) -> TypeGuard[Self]:
+        return isinstance(item, cls)
+
+
+def blend_colors(c1: QColor, c2: QColor, blend_ratio: float = 0.5) -> QColor:
+    blend_ratio = max(0.0, min(1.0, blend_ratio))
+    r1, g1, b1 = c1.red(), c1.green(), c1.blue()
+    r2, g2, b2 = c2.red(), c2.green(), c2.blue()
+    r3 = int(r1 * blend_ratio + r2 * (1 - blend_ratio))
+    g3 = int(g1 * blend_ratio + g2 * (1 - blend_ratio))
+    b3 = int(b1 * blend_ratio + b2 * (1 - blend_ratio))
+    return QColor.fromRgb(r3, g3, b3)
+
 
 
 class LabelClassListWidget(MoveListWidget):
@@ -65,10 +86,16 @@ class LabelClassListWidget(MoveListWidget):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        self.focused_item: LabelListItem
-        self.set_list(model)
-        self.itemDoubleClicked.connect(self.onItemDoubleClicked)
 
+        self.focused_item: LabelListItem
+
+        self.set_list(model)
+        # self.focused_item is guaranteed to exist by that point
+        # if model is empty, raises ValueError
+
+        _ = self.itemDoubleClicked.connect(self.onItemDoubleClicked)
+
+    @override
     def keyPressEvent(self, event: QKeyEvent) -> None:
         key = event.key()
         if key == Qt.Key.Key_Up:
@@ -78,14 +105,23 @@ class LabelClassListWidget(MoveListWidget):
             self.move_sel_down_action.trigger()
 
     def set_list(self, entries: list[DetParams]):
+        """Clears the current list and load the new entries into the list
+
+        Does not accept an empty list.
+        """
+        if len(entries) == 0:
+            raise ValueError("At least one entry must be provided")
+
         self.clear()
+
         for i, model in enumerate(entries):
             if i == 0:
                 item = LabelListItem(i, model, True, self)
                 self.focused_item = item
             else:
                 item = LabelListItem(i, model, False, self)
-            self.update_names.connect(item.update_text)
+            _ = self.update_names.connect(item.update_text)
+
         self.show()
         self.send_focused()
 
@@ -103,23 +139,24 @@ class LabelClassListWidget(MoveListWidget):
     def get_list(self) -> list[DetParams]:
         output = []
         items = [self.item(i) for i in range(self.count())]
-        valid_items = filter(is_label_list_item, items)
+        valid_items = filter(LabelListItem.is_item, items)
         output = [item.model.model_copy(deep=True) for item in valid_items]
         return output
 
     def _get_items(self) -> list[LabelListItem]:
         items = [self.item(row) for row in range(self.count())]
-        items = filter(is_label_list_item, items)
+        items = filter(LabelListItem.is_item, items)
         return list(items)
 
     def set_focused_item(self, item: QListWidgetItem):
         prev_focused = self.focused_item
         if prev_focused is item:
             return
-        if not is_label_list_item(item):
+
+        if not LabelListItem.is_item(item):
             return
-        if prev_focused is not None:
-            prev_focused.set_focused_state(False)
+
+        prev_focused.set_focused_state(False)
         item.set_focused_state(True)
         self.focused_item = item
         self.send_focused()
@@ -150,7 +187,7 @@ class LabelClassListWidget(MoveListWidget):
 
     @Slot(QListWidgetItem)
     def onItemDoubleClicked(self, item: QListWidgetItem):
-        if not is_label_list_item(item):
+        if not LabelListItem.is_item(item):
             print("item is not of class LabelListItem")
             return
         self.set_focused_item(item)
@@ -169,7 +206,7 @@ class LabelClassListWidget(MoveListWidget):
     def add_new_item(self):
         idx = self.count()
         model = DetParams.from_prepopulated_defaults(idx + 1)
-        LabelListItem(idx, model, False, self)
+        _ = LabelListItem(idx, model, False, self)
         self.reindex_items()
         self.send_new_models()
 
@@ -191,13 +228,13 @@ class LabelClassListWidget(MoveListWidget):
             # TODO: Send audio feedback that it is impossible?
             return
         idx = self.focused_item_index
-        self.takeItem(idx)
+        _ = self.takeItem(idx)
         if idx == self.count():
             idx -= 1
         self.reindex_items()
 
         new_focus = self.item(idx)
-        if is_label_list_item(new_focus):
+        if LabelListItem.is_item(new_focus):
             self.focused_item = new_focus
             new_focus.set_focused_state(True)
             self.send_focused()
@@ -217,10 +254,6 @@ class LabelClassListWidget(MoveListWidget):
         self.focused_item.update_text()
 
 
-def is_label_list_item(item: QListWidgetItem) -> TypeGuard[LabelListItem]:
-    return isinstance(item, LabelListItem)
-
-
 class LabelClassWidget(QWidget):
     model_list_changed: Signal = Signal(list)
     class_focus_changed: Signal = Signal(DetParams)
@@ -237,41 +270,42 @@ class LabelClassWidget(QWidget):
 
         l1 = QVBoxLayout(self)
 
-        self.list = LabelClassListWidget(model, parent)
-        self.list.class_focus_changed.connect(self.class_focus_changed)
-        self.list.model_list_changed.connect(self.model_list_changed)
-        self.update_focused_model.connect(self.list.update_focused_model)
-        self.update_models.connect(self.list.set_list)
+        self.list: LabelClassListWidget = LabelClassListWidget(model, parent)
+        _ = self.list.class_focus_changed.connect(self.class_focus_changed)
+        _ = self.list.model_list_changed.connect(self.model_list_changed)
+        _ = self.update_focused_model.connect(self.list.update_focused_model)
+        _ = self.update_models.connect(self.list.set_list)
         l1.addWidget(self.list)
 
         l2 = QHBoxLayout()
         # TODO: create actions beforehand with attributed names, hover, icons...
-        self.remove_button = QPushButton("Remove", self)
+        self.remove_button: QPushButton = QPushButton("Remove", self)
         self.remove_button.setDefault(False)
-        self.add_button = QPushButton("Add", self)
+        self.add_button: QPushButton = QPushButton("Add", self)
         self.add_button.setDefault(False)
         l2.addWidget(self.remove_button)
         l2.addWidget(self.add_button)
         l2.addStretch()
 
-        self.duplicate_button = QPushButton("Duplicate", self)
+        self.duplicate_button: QPushButton = QPushButton("Duplicate", self)
         self.duplicate_button.setDefault(False)
-        self.insert_button = QPushButton("Insert", self)
+        self.insert_button: QPushButton = QPushButton("Insert", self)
         self.insert_button.setDefault(False)
         l2.addWidget(self.duplicate_button)
         l2.addWidget(self.insert_button)
         l1.addLayout(l2)
 
-        self.remove_button.clicked.connect(self.list.delete_focused_item)
-        self.add_button.clicked.connect(self.list.add_new_item)
-        self.duplicate_button.clicked.connect(self.list.duplicate_focused_item)
-        self.insert_button.clicked.connect(self.list.insert_new_after_focused_item)
+        _ = self.remove_button.clicked.connect(self.list.delete_focused_item)
+        _ = self.add_button.clicked.connect(self.list.add_new_item)
+        _ = self.duplicate_button.clicked.connect(self.list.duplicate_focused_item)
+        _ = self.insert_button.clicked.connect(self.list.insert_new_after_focused_item)
 
         self.setLayout(l1)
 
 
 if __name__ == "__main__":
-    model = []
+    model: list[DetParams] = []
+
     for i in range(10):
         model.append(DetParams.from_prepopulated_defaults(i + 1))
 
