@@ -126,6 +126,7 @@ class LabelClassListWidget(MoveListWidget):
         self.send_focused()
 
     def send_focused(self):
+        # print(f"Category list: [TX] sending newly focused category settings model {self.focused_item.model.color_name}")
         self.class_focus_changed.emit(self.focused_item.model.model_copy(deep=True))
 
     def send_new_models(self):
@@ -163,6 +164,7 @@ class LabelClassListWidget(MoveListWidget):
 
     @Slot(DetParams)
     def update_focused_model(self, model: DetParams):
+        # print(f"Category list: [RX] updated model {model.color_name}")
         self.focused_item.model = model
         self.update_focused_item_name()
         self.send_new_models()

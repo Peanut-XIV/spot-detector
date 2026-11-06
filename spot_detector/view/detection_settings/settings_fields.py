@@ -38,8 +38,10 @@ class SettingsFields(QWidget):
         self.setObjectName("Settings_Fields")
 
         if model is None:
+            # print("provided model is None")
             self.model: DetParams = DetParams.from_defaults(f"unnamed_color_{randint(0, 65535)}")
         else:
+            # print("provided model exists")
             self.model = model.model_copy(deep=True)
 
         layout = QVBoxLayout(self)
@@ -87,21 +89,23 @@ class SettingsFields(QWidget):
 
     @Slot(DetParams)
     def load(self, model: DetParams):
-        # print("Settings Fields: loading model")
+        # print(f"Settings Field: [RX] loading model {model.color_name}")
+        block_state = self.blockSignals(True)
         self.name_field.field.setText(model.color_name)
         self.min_dist.spinbox.setValue(model.min_dist or 0)
         self.area.load(model.area)
         self.convex.load(model.convex)
         self.circ.load(model.circ)
+        _ = self.blockSignals(block_state)
 
     @Slot()
     def emit_new_model(self):
         """
-        Upon update, children widgets emit a signal that get caught by this
-        function. Then a different signal is emited containing a copy of the
-        new model.
+        Upon update, child widgets emit a signal that calls this function.
+        In return, a different signal is emited containing a copy of the current state of the model.
         """
-        # print("emiting updated model")
+        # print("Settings Field: [RX] request to send model")
+        # print(f"Settings FIeld: [TX] latest version of model : {self.model.color_name}")
         self.modelChanged.emit(self.model.model_copy(deep=True))
 
 
@@ -327,7 +331,7 @@ class MinDistField(QGroupBox):
         self.spinbox: QDoubleSpinBox = QDoubleSpinBox(self)
         if value is not None:
             self.spinbox.setValue(value)
-        self.spinbox.setMinimum(0.001)
+        self.spinbox.setMinimum(0.01)
         self.spinbox.setMaximum(4000)
         self.spinbox.setSingleStep(1)
         self.spinbox.setSuffix("px")

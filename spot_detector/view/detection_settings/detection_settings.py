@@ -45,7 +45,7 @@ class DetectionSettings(QWidget):
         # Fields
         fields_widget = QScrollArea(self)
         fields_widget.setObjectName("Detection_settings_Fields_container")
-        self.fields = SettingsFields(self.model.det_params[0], self)
+        self.fields: SettingsFields = SettingsFields(self.model.det_params[0], self)
         self.fields.setObjectName("Detection_settings_Fields")
         self.fields.setMinimumWidth(300)
         self.fields.setMaximumWidth(300)
@@ -58,7 +58,7 @@ class DetectionSettings(QWidget):
         help_widget = QScrollArea(self)
         help_widget.setObjectName("scroll_area_2")
         help_widget.setMinimumWidth(400)
-        self.help_panel = HintPanel(self, help_widget)
+        self.help_panel: HintPanel = HintPanel(self, help_widget)
         self.help_panel.setMinimumWidth(400)
         help_widget.setWidget(self.help_panel)
         split.addWidget(help_widget)
@@ -66,10 +66,10 @@ class DetectionSettings(QWidget):
         layout.addWidget(split)
         self.setLayout(layout)
 
-        self.fields.clicked.connect(self.help_panel.select_hint)
-        self.fields.modelChanged.connect(self.label_classes.update_focused_model)
-        self.label_classes.class_focus_changed.connect(self.fields.load)
-        self.label_classes.model_list_changed.connect(self.handle_models_change)
+        _ = self.fields.clicked.connect(self.help_panel.select_hint)
+        _ = self.fields.modelChanged.connect(self.label_classes.update_focused_model)
+        _ = self.label_classes.class_focus_changed.connect(self.fields.load)
+        _ = self.label_classes.model_list_changed.connect(self.handle_models_change)
 
     def load(self, model: ColorAndParams):
         self.label_classes.update_models.emit(model.det_params)
