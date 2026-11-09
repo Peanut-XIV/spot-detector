@@ -201,16 +201,13 @@
     "preprocessing": {
       "dust_filter": {
         "enabled": true,
-        "report_path_enabled": true,
         "path": "~/Github/spot-detector/tests/reference_data/images/dustFilter_30sExp_2xDNR.tiff"
       },
       "cropping": {
         "enabled": true,
         "save_cropped_enabled": true,
         "save_path": "~/Desktop/export_cropped/",
-        "min_radius_enabled": true,
         "min_radius_value": 90,
-        "max_radius_enabled": true,
         "max_radius_value": 110
       },
       "reporting": {
