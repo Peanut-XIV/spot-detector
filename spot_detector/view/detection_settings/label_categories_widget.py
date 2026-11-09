@@ -9,7 +9,6 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QPushButton,
-    QStyle,
     QVBoxLayout,
     QWidget,
 )
@@ -19,7 +18,7 @@ from spot_detector.model.models import DetParams
 from spot_detector.view.base_list_widget import MoveListWidget
 
 
-class LabelListItem(QListWidgetItem):
+class LabelCategoryItem(QListWidgetItem):
     def __init__(
         self,
         index: int,
@@ -75,9 +74,9 @@ def blend_colors(c1: QColor, c2: QColor, blend_ratio: float = 0.5) -> QColor:
 
 
 
-class LabelClassListWidget(MoveListWidget):
+class LabelCategoryListWidget(MoveListWidget):
     model_list_changed: Signal = Signal(list, name="list_widget_model_has_changed")
-    class_focus_changed: Signal = Signal(DetParams)
+    focused_category_changed: Signal = Signal(DetParams)
     update_names: Signal = Signal()
 
     def __init__(
@@ -87,7 +86,7 @@ class LabelClassListWidget(MoveListWidget):
     ) -> None:
         super().__init__(parent)
 
-        self.focused_item: LabelListItem
+        self.focused_item: LabelCategoryItem
 
         self.set_list(model)
         # self.focused_item is guaranteed to exist by that point
@@ -116,10 +115,10 @@ class LabelClassListWidget(MoveListWidget):
 
         for i, model in enumerate(entries):
             if i == 0:
-                item = LabelListItem(i, model, True, self)
+                item = LabelCategoryItem(i, model, True, self)
                 self.focused_item = item
             else:
-                item = LabelListItem(i, model, False, self)
+                item = LabelCategoryItem(i, model, False, self)
             _ = self.update_names.connect(item.update_text)
 
         self.show()
@@ -127,7 +126,7 @@ class LabelClassListWidget(MoveListWidget):
 
     def send_focused(self):
         # print(f"Category list: [TX] sending newly focused category settings model {self.focused_item.model.color_name}")
-        self.class_focus_changed.emit(self.focused_item.model.model_copy(deep=True))
+        self.focused_category_changed.emit(self.focused_item.model.model_copy(deep=True))
 
     def send_new_models(self):
         content = self.get_list()
@@ -140,13 +139,13 @@ class LabelClassListWidget(MoveListWidget):
     def get_list(self) -> list[DetParams]:
         output = []
         items = [self.item(i) for i in range(self.count())]
-        valid_items = filter(LabelListItem.is_item, items)
+        valid_items = filter(LabelCategoryItem.is_item, items)
         output = [item.model.model_copy(deep=True) for item in valid_items]
         return output
 
-    def _get_items(self) -> list[LabelListItem]:
+    def _get_items(self) -> list[LabelCategoryItem]:
         items = [self.item(row) for row in range(self.count())]
-        items = filter(LabelListItem.is_item, items)
+        items = filter(LabelCategoryItem.is_item, items)
         return list(items)
 
     def set_focused_item(self, item: QListWidgetItem):
@@ -154,7 +153,7 @@ class LabelClassListWidget(MoveListWidget):
         if prev_focused is item:
             return
 
-        if not LabelListItem.is_item(item):
+        if not LabelCategoryItem.is_item(item):
             return
 
         prev_focused.set_focused_state(False)
@@ -189,7 +188,7 @@ class LabelClassListWidget(MoveListWidget):
 
     @Slot(QListWidgetItem)
     def onItemDoubleClicked(self, item: QListWidgetItem):
-        if not LabelListItem.is_item(item):
+        if not LabelCategoryItem.is_item(item):
             # print("item is not of class LabelListItem")
             return
         self.set_focused_item(item)
@@ -199,7 +198,7 @@ class LabelClassListWidget(MoveListWidget):
         next_idx = self.focused_item_index + 1
         model = DetParams.from_prepopulated_defaults(next_idx + 1)
         model.color_name = "new color"
-        item = LabelListItem(next_idx, model, False, None)
+        item = LabelCategoryItem(next_idx, model, False, None)
         self.insertItem(next_idx, item)
         self.reindex_items()
         self.send_new_models()
@@ -208,7 +207,7 @@ class LabelClassListWidget(MoveListWidget):
     def add_new_item(self):
         idx = self.count()
         model = DetParams.from_prepopulated_defaults(idx + 1)
-        _ = LabelListItem(idx, model, False, self)
+        _ = LabelCategoryItem(idx, model, False, self)
         self.reindex_items()
         self.send_new_models()
 
@@ -218,7 +217,7 @@ class LabelClassListWidget(MoveListWidget):
         model = item.model.model_copy(deep=True)
         model.color_name = model.color_name + "(copy)"
         next_idx = self.focused_item_index + 1
-        item = LabelListItem(next_idx, model, False, None)
+        item = LabelCategoryItem(next_idx, model, False, None)
         self.insertItem(next_idx, item)
         self.reindex_items()
         self.send_new_models()
@@ -236,7 +235,7 @@ class LabelClassListWidget(MoveListWidget):
         self.reindex_items()
 
         new_focus = self.item(idx)
-        if LabelListItem.is_item(new_focus):
+        if LabelCategoryItem.is_item(new_focus):
             self.focused_item = new_focus
             new_focus.set_focused_state(True)
             self.send_focused()
@@ -256,7 +255,7 @@ class LabelClassListWidget(MoveListWidget):
         self.focused_item.update_text()
 
 
-class LabelClassWidget(QWidget):
+class LabelCategoriesWidget(QWidget):
     update_models: Signal = Signal(list)
     update_focused_model: Signal = Signal(DetParams)
 
@@ -270,7 +269,7 @@ class LabelClassWidget(QWidget):
 
         l1 = QVBoxLayout(self)
 
-        self.list: LabelClassListWidget = LabelClassListWidget(model, parent)
+        self.list: LabelCategoryListWidget = LabelCategoryListWidget(model, parent)
         _ = self.update_focused_model.connect(self.list.update_focused_model)
         _ = self.update_models.connect(self.list.set_list)
         l1.addWidget(self.list)
@@ -305,8 +304,8 @@ class LabelClassWidget(QWidget):
         return self.list.model_list_changed
 
     @property
-    def class_focus_changed(self) -> SignalInstance:
-        return self.list.class_focus_changed
+    def focused_category_changed(self) -> SignalInstance:
+        return self.list.focused_category_changed
 
 
 if __name__ == "__main__":
@@ -316,6 +315,6 @@ if __name__ == "__main__":
         model.append(DetParams.from_prepopulated_defaults(i + 1))
 
     app = QApplication(sys.argv)
-    win = LabelClassWidget(model)
+    win = LabelCategoriesWidget(model)
     win.show()
     sys.exit(app.exec())

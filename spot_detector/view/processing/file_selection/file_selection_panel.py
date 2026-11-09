@@ -220,6 +220,7 @@ class FileSelectionPanel(QWidget):
         layout.setContentsMargins(0,0,0,0)
 
         panel_title = QLabel("File Selection")
+        panel_title.setStyleSheet("QLabel {font-size: 14pt; font-weight: bold;}")
         panel_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(panel_title)
 

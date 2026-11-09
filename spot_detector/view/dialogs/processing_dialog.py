@@ -34,12 +34,6 @@ from spot_detector.view.dialogs.custom_dialog_base import (
 from spot_detector.view.processing.file_selection.file_selection_panel import (
     FileSelectionPanel,
 )
-
-#
-# from spot_detector.view.dialogs.custom_dialog_base import CustomModalDialog, DialogExitStatus
-#
-# from spot_detector.view.processing.file_selection.file_selection_panel import FileSelectionPanel
-# >>>>>>> 393ebc6 (Route the project palette down to the checks and the calibration)
 from spot_detector.view.processing.output_panel import OutputFilePanel
 from spot_detector.view.processing.settings.processing_settings_panel import (
     ProcessingSettingsPanel,

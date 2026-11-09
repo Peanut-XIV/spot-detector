@@ -12,7 +12,6 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QCheckBox,
     QDoubleSpinBox,
-    QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -22,6 +21,7 @@ from PySide6.QtWidgets import (
 
 from spot_detector.model.models import DetParams, SimpleParam
 from spot_detector.view.detection_settings.hint_panel import Hint
+from spot_detector.view.styled_widgets import StyledGroupBox
 
 
 class SettingsFields(QWidget):
@@ -46,28 +46,29 @@ class SettingsFields(QWidget):
 
         layout = QVBoxLayout(self)
         layout.setObjectName("Settings_Fields_layout")
+        layout.setSpacing(20)
 
-        self.name_field:      NameField = NameField(self.model.color_name, self)  # TODO: Handle Hint
-        self.min_dist:     MinDistField = MinDistField(self.model.min_dist, self)  # TODO: Handle Hint
-        self.area:    SimpleParamWidget = SimpleParamWidget("Filter by Area", Hint.AREA, self.model.area, 4000, 1, self)
-        self.convex:  SimpleParamWidget = SimpleParamWidget("Filter by Convexity", Hint.CONV, self.model.convex, 1, 0.05, self)
-        self.circ:    SimpleParamWidget = SimpleParamWidget("Filter by Circularity", Hint.CIRC, self.model.circ, 1, 0.05, self)
+        self.name_field:         NameField         = NameField(self.model.color_name, self)  # TODO: Handle Hint
+        self.min_distance_field: MinDistField      = MinDistField(self.model.min_dist, self)  # TODO: Handle Hint
+        self.area_field:         SimpleParamWidget = SimpleParamWidget("Filter by Area", Hint.AREA, self.model.area, 4000, 1, self)
+        self.convexity_field:    SimpleParamWidget = SimpleParamWidget("Filter by Convexity", Hint.CONV, self.model.convex, 1, 0.05, self)
+        self.circularity_field:  SimpleParamWidget = SimpleParamWidget("Filter by Circularity", Hint.CIRC, self.model.circ, 1, 0.05, self)
 
         layout.addWidget(self.name_field)
-        layout.addWidget(self.min_dist)
-        layout.addWidget(self.area)
-        layout.addWidget(self.convex)
-        layout.addWidget(self.circ)
+        layout.addWidget(self.min_distance_field)
+        layout.addWidget(self.area_field)
+        layout.addWidget(self.convexity_field)
+        layout.addWidget(self.circularity_field)
 
         layout.addStretch(1)
 
         self.setLayout(layout)
 
         _ = self.name_field.valueChanged.connect(self.change_color_name)
-        _ = self.min_dist.valueChanged.connect(self.change_min_dist)
-        _ = self.area.modelChanged.connect(self.emit_new_model)
-        _ = self.convex.modelChanged.connect(self.emit_new_model)
-        _ = self.circ.modelChanged.connect(self.emit_new_model)
+        _ = self.min_distance_field.valueChanged.connect(self.change_min_dist)
+        _ = self.area_field.modelChanged.connect(self.emit_new_model)
+        _ = self.convexity_field.modelChanged.connect(self.emit_new_model)
+        _ = self.circularity_field.modelChanged.connect(self.emit_new_model)
 
     @Slot(str)
     def change_color_name(self, name: str):
@@ -93,10 +94,10 @@ class SettingsFields(QWidget):
         # print("Settings Fields: Blocking outgoing signals")
         block_state = self.blockSignals(True)
         self.name_field.field.setText(model.color_name)
-        self.min_dist.spinbox.setValue(model.min_dist or 0)
-        self.area.load(model.area)
-        self.convex.load(model.convex)
-        self.circ.load(model.circ)
+        self.min_distance_field.spinbox.setValue(model.min_dist or 0)
+        self.area_field.load(model.area)
+        self.convexity_field.load(model.convex)
+        self.circularity_field.load(model.circ)
         # print("Settings Fields: Unblocking outgoing signals")
         _ = self.blockSignals(block_state)
 
@@ -111,7 +112,7 @@ class SettingsFields(QWidget):
         self.modelChanged.emit(self.model.model_copy(deep=True))
 
 
-class SimpleParamWidget(QGroupBox):
+class SimpleParamWidget(StyledGroupBox):
     modelChanged: Signal = Signal()
 
     def __init__(
@@ -140,7 +141,7 @@ class SimpleParamWidget(QGroupBox):
         layout = QVBoxLayout(self)
         layout.setObjectName("Simple_Param_layout")
         self.enabled_checkbox: QCheckBox = QCheckBox("Enabled", self)
-        check_state = bool2CheckState(self.model.enabled)
+        check_state = _bool2CheckState(self.model.enabled)
         self.enabled_checkbox.setCheckState(check_state)
         layout.addWidget(self.enabled_checkbox)
 
@@ -166,7 +167,7 @@ class SimpleParamWidget(QGroupBox):
         maxi_layout = QHBoxLayout()
 
         self.maxi_enabled_checkbox: QCheckBox = QCheckBox("Maximum", self)
-        check_state = bool2CheckState(self.model.maxi is not None)
+        check_state = _bool2CheckState(self.model.maxi is not None)
         self.maxi_enabled_checkbox.setCheckState(check_state)
         maxi_layout.addWidget(self.maxi_enabled_checkbox)
 
@@ -257,8 +258,8 @@ class SimpleParamWidget(QGroupBox):
         updates the model then send emits a "modelChanged" signal
         """
         # print("enabled state changed")
-        enabled = checkState2Bool(state)
-        maxi_enabled = checkState2Bool(self.maxi_enabled_checkbox.checkState())
+        enabled = _checkState2Bool(state)
+        maxi_enabled = _checkState2Bool(self.maxi_enabled_checkbox.checkState())
         self.mini_label.setEnabled(enabled)
         self.mini_spinbox.setEnabled(enabled)
         self.maxi_enabled_checkbox.setEnabled(enabled)
@@ -272,8 +273,8 @@ class SimpleParamWidget(QGroupBox):
         updates the model then send emits a "modelChanged" signal
         """
         # print("maximum enabled state changed")
-        maxi_enabled = checkState2Bool(state)
-        enabled = checkState2Bool(self.enabled_checkbox.checkState())
+        maxi_enabled = _checkState2Bool(state)
+        enabled = _checkState2Bool(self.enabled_checkbox.checkState())
         self.maxi_spinbox.setEnabled(enabled and maxi_enabled)
         if maxi_enabled:
             self.model.maxi = self.maxi_spinbox.value()
@@ -292,7 +293,7 @@ class SimpleParamWidget(QGroupBox):
     def on_model_load(self):
         # print("Simple Param: Blocking outgoing signals")
         block_state = self.blockSignals(True)
-        check_state = bool2CheckState(self.model.enabled)
+        check_state = _bool2CheckState(self.model.enabled)
         self.on_enabled_changed(check_state)
         self.enabled_checkbox.setCheckState(check_state)
         self.mini_spinbox.setValue(self.model.mini)
@@ -316,7 +317,7 @@ class SimpleParamWidget(QGroupBox):
             super().mousePressEvent(event)
 
 
-class MinDistField(QGroupBox):
+class MinDistField(StyledGroupBox):
     valueChanged: Signal = Signal(float)
 
     def __init__(
@@ -351,7 +352,7 @@ class MinDistField(QGroupBox):
             super().mousePressEvent(event)
 
 
-class NameField(QGroupBox):
+class NameField(StyledGroupBox):
     valueChanged: Signal = Signal(str)
 
     def __init__(self, color_name: str, parent: QWidget | None = None):
@@ -375,9 +376,9 @@ class NameField(QGroupBox):
             super().mousePressEvent(event)
 
 
-def checkState2Bool(check_state: Qt.CheckState) -> bool:
+def _checkState2Bool(check_state: Qt.CheckState) -> bool:
     return check_state == Qt.CheckState.Checked
 
 
-def bool2CheckState(value: bool) -> Qt.CheckState:
+def _bool2CheckState(value: bool) -> Qt.CheckState:
     return Qt.CheckState.Checked if value else Qt.CheckState.Unchecked

@@ -11,7 +11,9 @@ from PySide6.QtWidgets import (
 
 from spot_detector.model.models import ColorAndParams, DetParams
 from spot_detector.view.detection_settings.hint_panel import HintPanel
-from spot_detector.view.detection_settings.label_list_widget import LabelClassWidget
+from spot_detector.view.detection_settings.label_categories_widget import (
+    LabelCategoriesWidget,
+)
 from spot_detector.view.detection_settings.settings_fields import SettingsFields
 
 
@@ -26,10 +28,10 @@ class DetectionSettings(QWidget):
         f: Qt.WindowType = Qt.WindowType.Widget,
     ) -> None:
         super().__init__(parent, f)
-        self.selected_color = 0
-        self.selected_hint = 0
+        self.selected_color: int = 0
+        self.selected_hint: int = 0
 
-        self.model = model
+        self.model: ColorAndParams = model
 
         layout = QHBoxLayout(self)
         layout.setObjectName("Detection_settings_layout")
@@ -38,9 +40,9 @@ class DetectionSettings(QWidget):
 
         # Colors
         # TODO: change to a list that can add and remove entries
-        self.label_classes = LabelClassWidget(self.model.det_params, split)
-        self.label_classes.setObjectName("Detection_settings_color_list")
-        split.addWidget(self.label_classes)
+        self.label_categories: LabelCategoriesWidget = LabelCategoriesWidget(self.model.det_params, split)
+        self.label_categories.setObjectName("Detection_settings_color_list")
+        split.addWidget(self.label_categories)
 
         # Fields
         fields_widget = QScrollArea(self)
@@ -67,12 +69,12 @@ class DetectionSettings(QWidget):
         self.setLayout(layout)
 
         _ = self.fields.clicked.connect(self.help_panel.select_hint)
-        _ = self.fields.modelChanged.connect(self.label_classes.update_focused_model)
-        _ = self.label_classes.class_focus_changed.connect(self.fields.load)
-        _ = self.label_classes.model_list_changed.connect(self.handle_models_change)
+        _ = self.fields.modelChanged.connect(self.label_categories.update_focused_model)
+        _ = self.label_categories.focused_category_changed.connect(self.fields.load)
+        _ = self.label_categories.model_list_changed.connect(self.handle_models_change)
 
     def load(self, model: ColorAndParams):
-        self.label_classes.update_models.emit(model.det_params)
+        self.label_categories.update_models.emit(model.det_params)
         self.fields.load(model.det_params[0])
 
     @Slot(list)

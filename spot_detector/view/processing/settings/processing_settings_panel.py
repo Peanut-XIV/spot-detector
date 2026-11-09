@@ -21,8 +21,8 @@ class ProcessingSettingsPanel(QWidget):
         f: Qt.WindowType = Qt.WindowType.Widget,
     ) -> None:
         super().__init__(parent, f)
-        self.setMinimumSize(400, 500)
-        self.setBaseSize(400, 600)
+        self.setMinimumSize(440, 500)
+        self.setBaseSize(440, 600)
 
         self._previous_directory: Path = previous_directory or Path.home()
 
@@ -33,6 +33,7 @@ class ProcessingSettingsPanel(QWidget):
         layout.setContentsMargins(0,0,0,0)
 
         label = QLabel("Preprocessing Settings")
+        label.setStyleSheet("QLabel {font-size: 14pt; font-weight: bold;}")
         label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(label)
 
@@ -42,7 +43,7 @@ class ProcessingSettingsPanel(QWidget):
         container = QWidget(scroll_area)
 
         container_layout = QVBoxLayout(container)
-        container_layout.setSpacing(15)
+        container_layout.setSpacing(20)
 
         self.filter_box: FilterSettingsBox = FilterSettingsBox("Dust Filter:", self._previous_directory, container)
         self.cropping_box: CroppingSettingsBox = CroppingSettingsBox("Automatic Cropping:", self._previous_directory, container)

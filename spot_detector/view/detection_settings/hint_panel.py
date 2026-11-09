@@ -16,8 +16,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-# //////// DO NOT REMOVE ////////
-from spot_detector import rc_documentation, rc_resources  # noqa: F401 WARN: Do not remove
+from spot_detector import rc_documentation, rc_resources  #  WARN: Do not remove # noqa: F401  # pyright: ignore[reportUnusedImport]
 
 
 class Hint(IntEnum):

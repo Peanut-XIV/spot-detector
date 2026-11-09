@@ -36,6 +36,7 @@ class OutputFilePanel(QWidget):
         layout.setContentsMargins(0,0,0,0)
 
         label = QLabel("Output Location")
+        label.setStyleSheet("QLabel {font-size: 14pt; font-weight: bold;}")
         label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(label)
 
