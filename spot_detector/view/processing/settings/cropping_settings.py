@@ -46,7 +46,7 @@ class CroppingSettingsBox(BaseSettingsBox):
     def _init_layout(self):
         layout: QGridLayout = QGridLayout(self)
 
-        self.min_radius_label:     QLabel      = QLabel("minimum radius (% largest inscribed circle)", self)
+        self.min_radius_label:     QLabel      = QLabel("Minimum radius (% largest inscribed circle)", self)
         self.min_radius_spinbox:   QSpinBox    = QSpinBox(self, suffix="%", minimum=0, maximum=200)
         self.max_radius_label:     QLabel      = QLabel("Maximum radius (% largest inscribed circle)", self)
         self.max_radius_spinbox:   QSpinBox    = QSpinBox(self, suffix="%", minimum=0, maximum=200)

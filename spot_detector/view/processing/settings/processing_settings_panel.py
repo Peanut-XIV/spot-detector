@@ -45,8 +45,8 @@ class ProcessingSettingsPanel(QWidget):
         container_layout = QVBoxLayout(container)
         container_layout.setSpacing(20)
 
-        self.filter_box: FilterSettingsBox = FilterSettingsBox("Dust Filter:", self._previous_directory, container)
-        self.cropping_box: CroppingSettingsBox = CroppingSettingsBox("Automatic Cropping:", self._previous_directory, container)
+        self.filter_box: FilterSettingsBox = FilterSettingsBox("Dust Filter", self._previous_directory, container)
+        self.cropping_box: CroppingSettingsBox = CroppingSettingsBox("Automatic Cropping", self._previous_directory, container)
         self.reporting_box: QualityReportingBox = QualityReportingBox(self._previous_directory, container)
 
         self.filter_box.setMinimumHeight(220)
