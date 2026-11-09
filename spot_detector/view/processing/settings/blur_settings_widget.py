@@ -3,7 +3,6 @@ from typing import final
 
 from PySide6.QtCore import Qt, Slot
 from PySide6.QtWidgets import (
-    QCheckBox,
     QDialog,
     QDoubleSpinBox,
     QFileDialog,
@@ -26,8 +25,6 @@ from spot_detector.processing.image_validation.blur_calibration import (
 )
 from spot_detector.view.processing.settings.settings_box import (
     BaseSettingsBox,
-    as_checked,
-    is_checked,
     recommended_range_tooltip,
 )
 
@@ -40,6 +37,7 @@ class BlurReportingBox(BaseSettingsBox):
             parent: QWidget | None = None
     ):
         super().__init__("Blur reporting", previous_directory, parent)
+        self.setCheckable(True)
 
         # Geometrie de particule detenue par la boite parente, poussee ici a
         # chaque changement. La calibration la respecte au lieu de la deduire.
@@ -48,17 +46,12 @@ class BlurReportingBox(BaseSettingsBox):
 
         self._init_layout()
 
-        _ = self.enable_checkbox.checkStateChanged.connect(self.on_enabled_changed)
         _ = self.calibrate_threshold_button.clicked.connect(self.run_calibration)
-
-        self.on_enabled_changed(self.enable_checkbox.checkState())
-
 
     def _init_layout(self):
 
         layout = QGridLayout(self)
 
-        self.enable_checkbox = QCheckBox("Enable blur detection")
         self.calibrate_threshold_button = QPushButton("Calibrate", self)
 
         # QDoubleSpinBox vaut par defaut decimals=2 et maximum=99.99, ce qui
@@ -84,42 +77,31 @@ class BlurReportingBox(BaseSettingsBox):
         )
 
         # Row 0
-        layout.addWidget(self.enable_checkbox, 0, 0)
-        # Row 1
         layout.addWidget(QLabel("Reference threshold:", self), 1, 0)
         layout.addWidget(self.calibrate_threshold_button, 1, 1)
         layout.addWidget(self.reference_threshold_spinbox, 1, 2)
-        # Row 2
+        # Row 1
         layout.addWidget(QLabel("Minimum particle count", self), 2, 0)
         layout.addWidget(self.min_particle_spinbox, 2, 1, 1, 2)
-        # Row 3
+        # Row 2
         layout.addWidget(QLabel("Minimum covered area", self), 3, 0)
         layout.addWidget(self.min_occupation_spinbox, 3, 1, 1, 2)
 
     def get_model(self):
         model = BlurDetectionSettings(
-            enabled  = is_checked(self.enable_checkbox.checkState()),
+            enabled  = self.isChecked(),
             reference_threshold = self.reference_threshold_spinbox.value(),
-            min_particles       = self.min_particle_spinbox.value(),
-            min_occupation      = self.min_occupation_spinbox.value() / 100
+            min_particles = self.min_particle_spinbox.value(),
+            min_occupation = self.min_occupation_spinbox.value() / 100
         )
         return model
 
     @Slot(object)
     def set_model(self, model: BlurDetectionSettings):
-        self.enable_checkbox.setCheckState(as_checked(model.enabled))
+        self.setChecked(model.enabled)
         self.reference_threshold_spinbox.setValue(model.reference_threshold)
         self.min_particle_spinbox.setValue(model.min_particles)
         self.min_occupation_spinbox.setValue(model.min_occupation * 100)
-        self.on_enabled_changed(self.enable_checkbox.checkState())
-
-    @Slot(Qt.CheckState)
-    def on_enabled_changed(self, new_checkstate: Qt.CheckState):
-        enabled_state = is_checked(new_checkstate)
-        self.calibrate_threshold_button.setEnabled(enabled_state)
-        self.reference_threshold_spinbox.setEnabled(enabled_state)
-        self.min_particle_spinbox.setEnabled(enabled_state)
-        self.min_occupation_spinbox.setEnabled(enabled_state)
 
     @Slot(int, float)
     def set_particle_geometry(self, expected_diameter_px: int, collar_fraction: float) -> None:
@@ -129,12 +111,11 @@ class BlurReportingBox(BaseSettingsBox):
     @Slot()
     def run_calibration(self):
         if self._shades is None:
-            _ = QMessageBox.warning(
-                self,
-                "No palette available",
-                "The blur threshold is calibrated against the project palette, "
-                "which is not available here. Define the project shades first.",
+            warning_text = (
+                "The blur threshold is calibrated against the project palette,"
+                " which is not available here. Define the project shades first."
             )
+            _ = QMessageBox.warning(self, "No palette available", warning_text)
             return
 
         dialog = CalibrateBlurDialog(
