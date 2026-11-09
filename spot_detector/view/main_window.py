@@ -4,7 +4,7 @@ from typing import final
 
 from numpy import generic, uint8, uint16
 from numpy.typing import NDArray
-from PySide6.QtCore import QObject, Qt, Slot
+from PySide6.QtCore import Qt, Slot
 from PySide6.QtGui import QAction, QIcon
 from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox, QSplitter, QWidget
 
@@ -190,7 +190,7 @@ class MainWindow(QMainWindow):
         self.save_as_action = action
 
 
-    def _create_viewer(self, parent: QObject) -> None:
+    def _create_viewer(self, parent: QWidget) -> None:
         self.viewer = ViewerWidget(self.project, parent)
         _ = self.viewer.request_palettized.connect(self.show_palettized_ref)
         _ = self.viewer.request_highlight.connect(self.make_highlight)
@@ -490,26 +490,6 @@ class MainWindow(QMainWindow):
 
         self.viewer.update_reference(msg_on_fail=False)
         self.viewer.show_reference_image()
-
-
-    def show_palettized(self):
-        img_model = self.project.reference_image_model
-        if img_model is None:
-            need_ref_image_msg(self)
-            return
-
-        if img_model.mats.labels is None:
-            need_labels_msg(self)
-            return
-
-        if img_model.mats.palettized is None:
-            # should not be possible
-            palette = [shade.as_row() for shade in self.project.configuration.shades]
-            palettized = img_model.mats.apply_color_list(palette)
-            img_model.mats.update_palettized(palettized)
-            self.viewer.update_palettized()
-
-        self.viewer.show_palettized_reference()
 
 
 if __name__ == "__main__":

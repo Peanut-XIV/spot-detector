@@ -1,10 +1,9 @@
 import sys
 
-from PySide6.QtCore import QRectF, Signal, Slot
+from PySide6.QtCore import QRectF, Qt, Signal, Slot
 from PySide6.QtGui import (
     QAction,
     QIcon,
-    QImage,
     QPixmap,
     QTransform,
 )
@@ -19,18 +18,16 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from spot_detector import rc_icons, rc_resources  # noqa: F401 WARN: Do not remove
+from spot_detector import rc_icons, rc_resources  # WARN: Do not remove # noqa: F401  # pyright: ignore[reportUnusedImport]
 from spot_detector.model.project import Project
 
 
 class ImageView(QGraphicsView):
-    max_exponent = 40
-
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
-        self.scale_power = 0
-        self.scale_factor = 1.1
-        self._image_item = QGraphicsPixmapItem()
+        self.scale_power: int = 0
+        self.scale_factor: float = 1.1
+        self._image_item: QGraphicsPixmapItem = QGraphicsPixmapItem()
         scene = QGraphicsScene(self)
         scene.addItem(self._image_item)
         self.setScene(scene)
@@ -38,7 +35,7 @@ class ImageView(QGraphicsView):
         self.setMinimumWidth(200)
 
     def change_transform(self, value: int):
-        self.scale_power = max(-self.max_exponent, min(self.max_exponent, value))
+        self.scale_power = value
         k = self.scale_factor**self.scale_power
         transform = QTransform(k, 0, 0, 0, k, 0, 0, 0, 1)  # 3x3 matrix
         self.setTransform(transform)
@@ -56,36 +53,49 @@ class ImageView(QGraphicsView):
     def zoom_neutral(self):
         self.change_transform(0)
 
+    def set_pixmap(self, pixmap: QPixmap):
+        self._image_item.setPixmap(pixmap)
+
 
 class ViewerWidget(QWidget):
     request_palettized: Signal = Signal()
     request_highlight: Signal = Signal()
 
-    def __init__(self, project: Project, parent=None):
+    def __init__(self, project: Project, parent: QWidget | None = None):
         super().__init__(parent)
 
-        v_layout = QVBoxLayout(self)
+        self.project: Project = project
+
+        # Widgets
         self.viewer: ImageView = ImageView()
-        self.project = project
-        self.create_toolbar()
-        # Replace with toolbar
+        self.toolbar: QToolBar
+
+        # Pixmaps
+        self.reference_image: QPixmap = QPixmap(":resources/images/testscreen.png")
+        self.current_image: QPixmap = self.reference_image
+        self.palettized_reference: QPixmap | None = None
+        self.highlight: QPixmap | None = None
+
+        # Actions
+        self.zoom_in_action: QAction
+        self.zoom_out_action: QAction
+        self.zoom_neutral_action: QAction
+        self.show_ref_action: QAction
+        self.show_palettized_action: QAction
+        self.show_highlight_action: QAction
+
+        self._create_toolbar()
+        v_layout = QVBoxLayout(self)
         v_layout.addWidget(self.toolbar)
         v_layout.addWidget(self.viewer)
         self.setLayout(v_layout)
 
-        self.reference_image: QPixmap = QPixmap(
-            QImage(":resources/images/testscreen.png")
-        )
-        self.palettized_reference: QPixmap | None = None
-        self.highlight: QPixmap | None = None
-
-        self.current_image = self.reference_image
-
         self.show_init()
 
-    def create_toolbar(self):
-        self.create_actions()
+    def _create_toolbar(self):
+        self._create_actions()
         self.toolbar = QToolBar("Image Viewer", self)
+        self.toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
         self.toolbar.addActions(
             [
                 self.show_ref_action,
@@ -97,37 +107,37 @@ class ViewerWidget(QWidget):
             ]
         )
 
-    def create_actions(self):
+    def _create_actions(self):
         icon_i = QIcon(":resources/images/loupe_plus.png")
         self.zoom_in_action = QAction(icon_i, "Zoom In", self)
         self.zoom_in_action.setShortcut("Ctrl++")
-        self.zoom_in_action.triggered.connect(self.viewer.zoom_in)
+        _ = self.zoom_in_action.triggered.connect(self.viewer.zoom_in)
 
         icon_o = QIcon(":resources/images/loupe_moins.png")
         self.zoom_out_action = QAction(icon_o, "Zoom Out", self)
         self.zoom_out_action.setShortcut("Ctrl+-")
-        self.zoom_out_action.triggered.connect(self.viewer.zoom_out)
+        _ = self.zoom_out_action.triggered.connect(self.viewer.zoom_out)
 
         icon_n = QIcon(":resources/images/loupe_neutre.png")
         self.zoom_neutral_action = QAction(icon_n, "Zoom Neutral", self)
         self.zoom_neutral_action.setShortcut("Ctrl+o")
-        self.zoom_neutral_action.triggered.connect(self.viewer.zoom_neutral)
+        _ = self.zoom_neutral_action.triggered.connect(self.viewer.zoom_neutral)
 
         icon_ref = QIcon(":resources/images/ref_image_icon.png")
         self.show_ref_action = QAction(icon_ref, "Show Ref", self)
-        self.show_ref_action.triggered.connect(self.show_reference_image)
+        _ = self.show_ref_action.triggered.connect(self.show_reference_image)
 
-        self.show_palettized_action = QAction("Show Palettized", self)
-        self.show_palettized_action.triggered.connect(self.request_palettized.emit)
+        self.show_palettized_action = QAction("Show Simplified", self)
+        _ = self.show_palettized_action.triggered.connect(self.request_palettized.emit)
 
-        self.show_highlight_action = QAction("Show Highlight", self)
-        self.show_highlight_action.triggered.connect(self.request_highlight.emit)
+        self.show_highlight_action = QAction("Show Highlighted", self)
+        _ = self.show_highlight_action.triggered.connect(self.request_highlight.emit)
 
     @Slot()
     def show_init(self):
         size = self.reference_image.size()
         self.viewer.setSceneRect(QRectF(0, 0, size.width(), size.height()))
-        self.viewer._image_item.setPixmap(self.reference_image)
+        self.viewer.set_pixmap(self.reference_image)
 
     @Slot(bool)
     def update_reference(self, msg_on_fail: bool = True):
@@ -155,9 +165,9 @@ class ViewerWidget(QWidget):
                 box.setWindowTitle("Error: missing palette")
                 box.setText(
                     "This action is impossible. Please generate a palette"
-                    " first by computing the k-means of the reference image."
+                    + " first by computing the k-means of the reference image."
                 )
-                box.exec()
+                _ = box.exec()
             return
 
         self.palettized_reference = QPixmap(
@@ -182,19 +192,19 @@ class ViewerWidget(QWidget):
         )
 
     def show_reference_image(self):
-        self.viewer._image_item.setPixmap(self.reference_image)
+        self.viewer.set_pixmap(self.reference_image)
 
     def show_highlight(self):
         if self.highlight is not None:
-            self.viewer._image_item.setPixmap(self.highlight)
+            self.viewer.set_pixmap(self.highlight)
 
     def show_palettized_reference(self):
         if self.palettized_reference is not None:
-            self.viewer._image_item.setPixmap(self.palettized_reference)
+            self.viewer.set_pixmap(self.palettized_reference)
 
     def reset_highlight(self):
         self.highlight = None
-        self.viewer._image_item.setPixmap(self.reference_image)
+        self.viewer.set_pixmap(self.reference_image)
 
     def reset_palettized(self):
         self.palettized_reference = None
@@ -207,7 +217,7 @@ def need_ref_image_msg(parent: QWidget):
     box.setText(
         "This action is impossible, please select a reference image and try again."
     )
-    box.exec()
+    _ = box.exec()
 
 
 def need_labels_msg(parent: QWidget):
@@ -215,11 +225,11 @@ def need_labels_msg(parent: QWidget):
     box.setWindowTitle("Error: missing labels")
     box.setText(
         "This action is impossible because it needs the reference image to be "
-        "labeled. Please generate labels by applying the current palette or by "
-        "creating a new one. A palette can be created from computing the k-means "
-        "of the reference image."
+        + "labeled. Please generate labels by applying the current palette or "
+        + "by creating a new one. A palette can be created from computing the "
+        + "k-means of the reference image."
     )
-    box.exec()
+    _ = box.exec()
 
 
 if __name__ == "__main__":
