@@ -20,6 +20,7 @@ from spot_detector.errors import (
     InvalidNameError,
 )
 from spot_detector.model.models import Shade
+from spot_detector.model.processing_settings_models import ProcessingSettingsModel
 from spot_detector.model.project import Project
 from spot_detector.model.reference_image import ReferenceImageModel
 from spot_detector.view.dialogs.custom_dialog_base import DialogExitStatus
@@ -212,6 +213,9 @@ class MainWindow(QMainWindow):
             dialog = ProcessingDialog(self.project, starting_directory, self)
             if self.project.processing_settings is not None:
                 dialog.set_model(self.project.processing_settings)
+            else:
+                # Enforce default values upon loading config for the 1st time
+                dialog.set_model(ProcessingSettingsModel())
             self.processing_dialog = dialog
 
         self.processing_dialog.show()

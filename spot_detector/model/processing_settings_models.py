@@ -14,19 +14,16 @@ class BaseProcessingSettings(BaseModel):
 
 class DustFilterSettings(BaseProcessingSettings):
     enabled: bool = Field(default=False)
-    report_path_enabled: bool = Field(default=False)
     path: str | None = Field(default=None)
 
 
 
 class CroppingSettings(BaseProcessingSettings):
-    enabled: bool = Field(default=False)
-    save_cropped_enabled: bool = Field(default=False)
+    enabled: bool = Field(default=True)
+    save_cropped_enabled: bool = Field(default=True)
     save_path: str | None = Field(default=None)
-    min_radius_enabled: bool = Field(default=False)
-    min_radius_value: int = Field(ge=0, default=0)
-    max_radius_enabled: bool = Field(default=False)
-    max_radius_value: int = Field(ge=0, default=2000)
+    min_radius_value: int = Field(ge=0, default=90)
+    max_radius_value: int = Field(ge=0, default=110)
 
     @field_validator("max_radius_value")
     def maxi_greater_than_mini(cls, max_radius_value: int, info: FieldValidationInfo) -> int:

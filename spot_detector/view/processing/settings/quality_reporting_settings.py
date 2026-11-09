@@ -73,6 +73,7 @@ class QualityReportingBox(BaseSettingsBox):
         layout.addSpacing(10)
 
         self.avg_brightness_checkbox: QCheckBox = QCheckBox("Report average brightness", self)
+        self.avg_brightness_checkbox.setStyleSheet("QCheckBox { font-size: 14px; font-weight: bold; }")
         layout.addWidget(self.avg_brightness_checkbox)
 
         self.test_reporting_button: QPushButton = QPushButton("Test Reporting on Selection", self)

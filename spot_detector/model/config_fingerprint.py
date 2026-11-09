@@ -59,7 +59,7 @@ from spot_detector.model.project import Project
 # Fingerprint schema version. Bump it whenever the contents of the canonical
 # view change, otherwise a change of the rules would read as a change of the
 # configuration. Includes SIGNIFICANT_DIGITS in canonical_types.py too.
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 DIGEST_BITS = 48        # 12 hexadecimal digits
 GROUP_SIZE = 4          # AF83-4E4D-0C71
 
@@ -148,10 +148,8 @@ def preprocessing_view(
 
     if cropping.enabled:
         crop_view: dict[str, JSONValue] = {}
-        if cropping.min_radius_enabled:
-            crop_view["min_radius"] = cropping.min_radius_value
-        if cropping.max_radius_enabled:
-            crop_view["max_radius"] = cropping.max_radius_value
+        crop_view["min_radius"] = cropping.min_radius_value
+        crop_view["max_radius"] = cropping.max_radius_value
         view["cropping"] = crop_view
 
     if dust.enabled:

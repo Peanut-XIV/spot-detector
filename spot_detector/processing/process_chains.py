@@ -38,7 +38,6 @@ from spot_detector.model.result_datastructures import (
 )
 from spot_detector.processing.image_info import load_image_for_processing
 from spot_detector.processing.image_validation.blur_detection import assess_blur
-from spot_detector.processing.image_validation.checks import check_blur
 from spot_detector.processing.transformations import (
     compute_dish_ROI_mask,
     convert_mat_uint16,
@@ -193,14 +192,13 @@ def compute_roi(
     image: ImageBGR[uint16],
     roi_settings: CroppingSettings
 ) -> tuple[Bool2D, float, float, float] | None:
+
     if not roi_settings.enabled:
         return None
 
-    max_rad = roi_settings.max_radius_value if roi_settings.max_radius_enabled else -1
-    min_rad = roi_settings.min_radius_value if roi_settings.min_radius_enabled else -1
-    rad_range = (min_rad, max_rad)
-
+    rad_range = (roi_settings.min_radius_value, roi_settings.max_radius_value)
     res = compute_dish_ROI_mask(image, rad_range)
+
     if res is None:
         return None
     else:

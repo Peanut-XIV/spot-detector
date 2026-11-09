@@ -1,4 +1,3 @@
-from ast import Tuple
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
@@ -149,15 +148,11 @@ def check_autocropping(
         return (None, file_error_in_quality_check(context))
 
     image_mat = convert_mat_uint8(image)
+    # print(f"before: {image_mat.shape}:{image_mat.dtype}")
 
-    mini = config.min_radius_value if config.min_radius_enabled else -1
-    maxi = config.max_radius_value if config.max_radius_enabled else -1
-
-    print(f"before: {image_mat.shape}:{image_mat.dtype}")
-
-    cropped_image = crop_to_dish_roi(image_mat, (mini, maxi)).astype(np.uint8)
-
-    print(f"after: {cropped_image.shape}:{cropped_image.dtype}")
+    bounds = (config.min_radius_value, config.max_radius_value)
+    cropped_image = crop_to_dish_roi(image_mat, bounds).astype(np.uint8)
+    # print(f"after: {cropped_image.shape}:{cropped_image.dtype}")
 
     status = StatusUpdate(Path(image_path), FileStatus.Ok,
         (QualityFlag.Checked | QualityFlag.RoiFail, QualityFlag.Checked), [],)
