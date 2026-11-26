@@ -1,0 +1,262 @@
+<!doctype html>
+<html>
+
+  <head>
+    <title>Detection Settings Help</title>
+    <link rel="stylesheet" type="text/css" href="detection_settings_help.css">
+  </head>
+
+  <body align="justify">
+
+    <h1 id="title">Detection Settings</h1>
+
+    <h2 id="intro">1. Introduction </h2>
+
+    <p>
+      Spot-detector is a particle counting program that uses <b>color quantization</b> and
+      <b>morphologic criteria</b> to detect luminophore particles. The detection settings can be
+      configured here to tune the detection of these particles.
+    </p>
+
+    <h3 id="quant">1.1 What is color quantization?</h3>
+
+    <p>
+      In image processing and computer vision, color quantization is the process of simplifying an
+      image by reducing the range of possible colors to a few most common ones. In Spot detector,
+      this allows the user to designate the luminophores with <b>categories</b> of color, and it
+      also makes images faster to process in bulk.
+    </p>
+
+    <div class="figure">
+      <p align="center">
+        <br>
+        <img src="../images/quantized_spectrum.png" width="320" height="100"></img>
+        <br>
+        <br>
+        <i>A spectrum of saturated colors before (top) and after quantization (bottom).</i>
+        <br>
+      </p>
+    </div>
+
+    <p>
+      In Spot Detector's workflow, it coresponds to two steps. First, the computing of a simplified
+      palette from the <b>reference image</b> using the k-means algorithm. Then the second step is
+      associating each color of the palette, the <b>labels</b>, to a category that is either the
+      background (<b>category 0</b>) or one of several types of luminophore particles, e.g.
+      <b>category 1</b> for orange luminophores, <b>category 2</b> for green ones, etc. Note that
+      except for category 0 which is always the background, categories are arbitrary and can
+      represent whatever color you want.
+    </p>
+
+    <div class="figure">
+      <p align="center" style="margin-bottom: 0px">
+        <br>
+        <b>
+        a. <img src="../images/color_quant_ref.png" width="100"></img>
+        b. <img src="../images/color_quant_quant.png" width="100"></img>
+        c. <img src="../images/color_quant_cat.png" width="100"></img>
+        </b>
+        <br>
+        <br>
+        <i>Illustration of the quantization process in preparation of particle counting.</i>
+        <br>
+      </p>
+
+      <p align="left" style="margin-top: 0px">
+        <b>a.</b> Unprocessed picture of sediment and luminophore particles under UV light. 
+        <br>
+        <br>
+        <b>b.</b> Same picture as previously but colors are quantized into 10 labels (colors) using the
+        k-means algorithm.
+        <br>
+        <br>
+        <b>c.</b> Same picture again but where each color label is associated to one of 3 categories,
+        painted in a flat color: "Background" for category 0 in dark purple, "Orange Particles"
+        for category 1 in orange and "Green Paricles" for category 2 in... cyan.
+        <br>
+        <br>
+        Each category other than "Background" is then isolated from the rest of the image and
+        processed for counting.
+        <br>
+      </p>
+    </div>
+
+    <h3 id="morph">1.2 What are morphologic criteria?</h3>
+
+    <p>
+      Once an image has been quantized, Spot Detector separates it into regions depending on the
+      category the color of the pixels belong to. For example all the green parts will be processed
+      together, then all the orange parts and so on. Each region is then processed to detect closed
+      contours, that are then analysed to match different morphologic criteria. In the context of
+      Spot Detector, morphologic criteria are useful properties computed from a 2D shape by
+      analysing a contour or a binary mask.
+    <p>
+
+    <div class="figure">
+      <p align="center" style="margin-bottom: 0px">
+        <br>
+        <b>
+        a. <img src="../images/morpho_crit.png" width="100"></img>
+        b. <img src="../images/morpho_crit_thresh.png" width="100"></img>
+        c. <img src="../images/morpho_crit_contour.png" width="100"></img>
+        </b>
+        <br>
+        <br>
+        <i>Illustration of the steps of particle detection.</i>
+        <br>
+      </p>
+
+      <p style="margin-top: 0px">
+        In order to count the spots like in image <b>.a</b>, edges are detected on a quantized version
+        like in <b>.b</b>. However, a single threshold is insufficient to detect all the particles, since
+        the background brightness changes depending on the local density of particles. Also, when
+        using multiple thresholds, nested contours appear like in <b>.c</b>. By detecting which contours
+        contains which and measuring geometric caracteristics (size of particle, roundness...), we
+        can filter out bad shapes and distinguish which contours correspond to single particles.
+        <br>
+      </p>
+    </div>
+
+    <p>
+      Morphologic criteria help in deciding if a bright spot in an image is a luminophore particle
+      or not. They can focus on the perimeter of a shape, on it's area, or other geometric
+      properties that allow luminophore particle identification.
+    </p>
+
+    <p>
+      In this document, we will see how to use the different morphological criteria that are
+      available in Spot Detector.
+    </p>
+
+    <hr>
+
+    <h2 id="toc">Table of Contents</h2>
+
+    <ol class="toc-list" role="list">
+      <li><a href="#intro"> 1. Introduction                      </a></li>
+
+      <ol class="toc-list" role="list">
+        <li><a href="#quant"> 1.1 What is color quantization?    </a></li>
+        <li><a href="#morph"> 1.2 What are morphologic criteria? </a></li>
+      </ol>
+
+      <li>  <a href="#toc"> 2. Table of Contents                 </a></li>
+      <li> <a href="#dist"> 3. Minimum Distance                  </a></li>
+      <li> <a href="#area"> 4. Filter by Area                    </a></li>
+      <li> <a href="#circ"> 5. Filter by Circularity             </a></li>
+      <li> <a href="#conv"> 6. Filter by Convexity               </a></li>
+    </ol>
+
+
+
+    <hr>
+
+    <h2 id="dist">Minimum distance</h2>
+
+    <p>
+      The minimum distance is not really a morphological criterion, but it allows to filter
+      particles that are too close to one another. It does so by measuring the distance between two
+      contours that are not containing one-another and rejecting them if they are too close.
+    </p>
+
+    <p>
+      This is an advanced setting that can be left at it's default value (0.01 px). If you consider
+      that particles that are too close to one another must be counted as one, you can set the
+      distance at which the behavior happens here. The distance must be given in pixels and can be
+      measured using an image analysis software like imageJ.
+    </p>
+
+
+
+    <hr>
+
+    <h2 id="area">Filtering by Area</h2>
+
+    <p>
+      Spot Detector can filter each detected shape by its area to decide if it should be counted.
+      The filter can have a minimum area and a maximum area beyond which the shapes are filtered
+      out.
+    </p>
+
+    <p>
+      You can set an area filter by clicking the checkbox next to `Filter By Area` and set the
+      minimum and maximum areas in pixels. If you wish to set a maximum without a minimum, you can
+      do so by setting the minimum value to 0. Also, the <b>minimum</b> value is <b>inclusive</b>,
+      this means that any particle with an apparent area strictly smaller than <b>minimum</b> will
+      be discarded. However, the <b>maximum </b> value is <b>exclusive</b>, any particle with an
+      apparent area larger <b>or equal</b> to <b>maximum</b> will be discarded.
+    </p>
+
+
+
+    <hr>
+
+    <h2 id="circ">Filtering by circularity</h2>
+
+    <p>
+      Spot Detector can also filter particles by measuring their "roundness" by computing their
+      circularity. Circularity is a dimensionless value between 0 and 1 associated to a closed 2D
+      shape (like a polygon). The closer the value is to 1, the rounder the shape is, with a
+      perfect circle having a value of 1. This is an advanced setting that you can use if you wish
+      to detect particles with a specific shape.
+    </p>
+
+    <p>
+      Like in filtering by area, if you wish to set a maximum without a minimum, you can do so by
+      setting the minimum value to 0. Also, the <b>minimum</b> value is <b>inclusive</b>, this
+      means that any particle with an apparent circularity strictly smaller than <b>minimum</b>
+      will be discarded. However, the <b>maximum </b> value is <b>exclusive</b>, any particle with
+      an apparent circularity larger <b>or equal</b> to <b>maximum</b> will be discarded.
+    </p>
+
+    <p>
+      Circularity is computed from the area and the perimeter of the shape with the following
+      formula :
+    </p>
+
+    <p align="center"> <img src="../images/circularity_formula.png" width="200"> </p>
+
+    <p> For your convenience, here is a table of values for a few common shapes. </p>
+
+    <table class="numeric_data" align="center">
+      <tr> <th>shape name</th>  <th>circularity</th> </tr>
+      <tr> <td>Circle</td>           <td>1.0000</td> </tr>
+      <tr> <td>Regular Hexagon</td>  <td>0.9069</td> </tr>
+      <tr> <td>2:1 Ellipse</td>      <td>0.8412</td> </tr>
+      <tr> <td>Square</td>           <td>0.7854</td> </tr>
+      <tr> <td>Regular Triangle</td> <td>0.6046</td> </tr>
+    </table>
+
+
+
+    <hr>
+
+    <h2 id="conv">Filter by convexity</h2>
+
+    <p>
+      Convexity is another dimensionless value of closed 2D shapes. It is defined as the ratio
+      between a shape's area and the area of it's convex hull. For a 2D shape, its convex hull can
+      be thought of as a rubber band going around it, following the contour of the shape as long as
+      there isn't a recess.As for `Filter by Circularity`, `Filter by Convexity` is an advanced
+      parameter that allows you to detect particles with a specific shape. 
+    </p>
+
+    <p>
+      Again, like in `Filter by Area`, if you wish to set a maximum without a minimum, you can do
+      so by setting the minimum value to 0. Also, the <b>minimum</b> value is <b>inclusive</b>,
+      this means that any particle with an apparent convexity strictly smaller than <b>minimum</b>
+      will be discarded. However, the <b>maximum </b> value is <b>exclusive</b>, any particle with
+      an apparent convexity larger <b>or equal</b> to <b>maximum</b> will be discarded.
+    </p>
+
+    <div class="figure">
+      <p align="center">
+        <img src="../images/convexity.png" width="300">
+        <br>
+        <br>
+        <i>an example of a shape's convex hull</i>
+      </p>
+    </div>
+
+  </body>
+</html>

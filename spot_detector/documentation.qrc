@@ -1,11 +1,21 @@
 <!DOCTYPE RCC><RCC version="1.0">
 <qresource>
-  <file>resources/docs/hint_default.html</file>
-  <file>resources/docs/hint_circularity.html</file>
-  <file>resources/docs/hint_area.html</file>
-  <file>resources/docs/hint_threshold.html</file>
-  <file>resources/docs/hint_convexity.html</file>
-  <file>resources/docs/hint_inertia.html</file>
-  <file>resources/docs/not_found.html</file>
+
+  <file>resources/docs/detection_settings_help.html</file>
+  <file>resources/docs/detection_settings_help.css</file>
+
+  <file>resources/images/color_quant_cat.png</file>
+  <file>resources/images/color_quant_quant.png</file>
+  <file>resources/images/color_quant_ref.png</file>
+
+  <file>resources/images/morpho_crit.png</file>
+  <file>resources/images/morpho_crit_contour.png</file>
+  <file>resources/images/morpho_crit_gs.png</file>
+  <file>resources/images/morpho_crit_thresh.png</file>
+
+  <file>resources/images/quantized_spectrum.png</file>
+  <file>resources/images/circularity_formula.png</file>
+  <file>resources/images/convexity.png</file>
+
 </qresource>
 </RCC>

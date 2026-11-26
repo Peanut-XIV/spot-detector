@@ -40,7 +40,9 @@ class DetectionSettings(QWidget):
 
         # Colors
         # TODO: change to a list that can add and remove entries
-        self.label_categories: LabelCategoriesWidget = LabelCategoriesWidget(self.model.det_params, split)
+        self.label_categories: LabelCategoriesWidget = LabelCategoriesWidget(
+            self.model.det_params, split
+        )
         self.label_categories.setObjectName("Detection_settings_color_list")
         split.addWidget(self.label_categories)
 
@@ -57,13 +59,9 @@ class DetectionSettings(QWidget):
         split.addWidget(fields_widget)
 
         # Hint
-        help_widget = QScrollArea(self)
-        help_widget.setObjectName("scroll_area_2")
-        help_widget.setMinimumWidth(400)
-        self.help_panel: HintPanel = HintPanel(self, help_widget)
+        self.help_panel: HintPanel = HintPanel(self)
         self.help_panel.setMinimumWidth(400)
-        help_widget.setWidget(self.help_panel)
-        split.addWidget(help_widget)
+        split.addWidget(self.help_panel)
 
         layout.addWidget(split)
         self.setLayout(layout)

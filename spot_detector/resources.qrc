@@ -1,10 +1,5 @@
 <!DOCTYPE RCC><RCC version="1.0">
 <qresource>
-  <file>resources/images/thresholds_examples.png</file>
-  <file>resources/images/OpenCV_logo_no_text_.png</file>
-  <file>resources/images/convexity.png</file>
-  <file>resources/images/circularity_formula.png</file>
-  <file>resources/images/inertia_formula.png</file>
   <file>resources/images/testscreen.png</file>
   <file>resources/images/testscreen2.png</file>
 </qresource>

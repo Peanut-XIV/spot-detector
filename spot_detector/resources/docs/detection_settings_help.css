@@ -1,0 +1,43 @@
+.numeric_data {
+  padding: 10px;
+  border-collapse: collapse;
+}
+
+.numeric_data th {
+  padding-bottom: 10px;
+  padding-top: 10px;
+}
+
+.numeric_data td {
+  padding-top: 0px;
+  padding-bottom: 0px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+div.figure {
+  background-color: #F0F0F0;
+  margin: 5px;
+}
+
+body {
+  font-family: helvetica;
+  margin: 10px;
+}
+
+
+.toc-list, .toc-list ol {
+  list-style-type: none;
+}
+
+.toc-list {
+  padding: 0px;
+}
+
+.toc-list ol {
+  /* padding-inline-start: 2ch; */
+}
+
+h2, h3 {
+  margin-top: 20px;
+}
