@@ -88,8 +88,11 @@ def _det_params_view(params: DetParams) -> JSONValue:
     # manual setting was removed, load_params derives it from the number of
     # shades, which the palette already covers.
     # load_params only applies min_dist when it is strictly positive.
-    if params.min_dist is not None and params.min_dist > 0.0:
+    if params.min_dist > 0.0:
         view["min_dist"] = params.min_dist
+    else:
+        view["min_dist"] = 0.01
+
     return view
 
 

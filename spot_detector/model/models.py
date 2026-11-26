@@ -176,7 +176,7 @@ class DetParams(BaseModel, validate_assignment=True):
     """
 
     color_name: str
-    min_dist: CanonicalFloat | None = Field(gt=0, default=None)
+    min_dist: CanonicalFloat = Field(gt=0, default=0.01)
     area:    SimpleParam = Field(default_factory=lambda: SimpleParam.from_defaults(False, 0, 4000))
     circ:    SimpleParam = Field(default_factory=lambda: SimpleParam.from_defaults(False, 0, 1))
     convex:  SimpleParam = Field(default_factory=lambda: SimpleParam.from_defaults(False, 0, 1))
@@ -219,10 +219,13 @@ class DetParams(BaseModel, validate_assignment=True):
             thresh_step = 255 // shades_count
         else:
             thresh_step = 1
-        if self.min_dist is not None:
-            minimum_distance: float | int = self.min_dist
-            if minimum_distance > 0.0:
-                params.minDistBetweenBlobs = self.min_dist
+
+        minimum_distance: float = self.min_dist
+        if minimum_distance > 0.0:
+            params.minDistBetweenBlobs = self.min_dist
+        else:
+            params.minDistBetweenBlobs = 0.01
+
 
         params.minThreshold = thresh_step // 4
         params.maxThreshold = 255 - thresh_step // 4

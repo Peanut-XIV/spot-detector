@@ -94,7 +94,7 @@ class SettingsFields(QWidget):
         # print("Settings Fields: Blocking outgoing signals")
         block_state = self.blockSignals(True)
         self.name_field.field.setText(model.color_name)
-        self.min_distance_field.spinbox.setValue(model.min_dist or 0)
+        self.min_distance_field.spinbox.setValue(model.min_dist)
         self.area_field.load(model.area)
         self.convexity_field.load(model.convex)
         self.circularity_field.load(model.circ)
