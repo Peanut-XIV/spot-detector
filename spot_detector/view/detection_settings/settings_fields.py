@@ -1,13 +1,9 @@
 from random import randint
-from typing import override
 
 from PySide6.QtCore import (
     Qt,
     Signal,
     Slot,
-)
-from PySide6.QtGui import (
-    QMouseEvent,
 )
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -15,6 +11,8 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QPushButton,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -25,7 +23,7 @@ from spot_detector.view.styled_widgets import StyledGroupBox
 
 
 class SettingsFields(QWidget):
-    clicked: Signal = Signal(Hint)
+    hintRequested: Signal = Signal(Hint)
     modelChanged: Signal = Signal(DetParams)
 
     def __init__(
@@ -39,7 +37,9 @@ class SettingsFields(QWidget):
 
         if model is None:
             # print("provided model is None")
-            self.model: DetParams = DetParams.from_defaults(f"unnamed_color_{randint(0, 65535)}")
+            self.model: DetParams = DetParams.from_defaults(
+                f"unnamed_color_{randint(0, 65535)}"
+            )
         else:
             # print("provided model exists")
             self.model = model.model_copy(deep=True)
@@ -48,11 +48,17 @@ class SettingsFields(QWidget):
         layout.setObjectName("Settings_Fields_layout")
         layout.setSpacing(20)
 
-        self.name_field:         NameField         = NameField(self.model.color_name, self)  # TODO: Handle Hint
-        self.min_distance_field: MinDistField      = MinDistField(self.model.min_dist, self)  # TODO: Handle Hint
-        self.area_field:         SimpleParamWidget = SimpleParamWidget("Filter by Area", Hint.AREA, self.model.area, 4000, 1, self)
-        self.convexity_field:    SimpleParamWidget = SimpleParamWidget("Filter by Convexity", Hint.CONV, self.model.convex, 1, 0.05, self)
-        self.circularity_field:  SimpleParamWidget = SimpleParamWidget("Filter by Circularity", Hint.CIRC, self.model.circ, 1, 0.05, self)
+        self.name_field: NameField = NameField(self.model.color_name, self)
+        self.min_distance_field: MinDistField = MinDistField(self.model.min_dist, self)
+        self.area_field: SimpleParamWidget = SimpleParamWidget(
+            "Filter by Area", Hint.AREA, self.model.area, 4000, 1, self
+        )
+        self.convexity_field: SimpleParamWidget = SimpleParamWidget(
+            "Filter by Convexity", Hint.CONV, self.model.convex, 1, 0.05, self
+        )
+        self.circularity_field: SimpleParamWidget = SimpleParamWidget(
+            "Filter by Circularity", Hint.CIRC, self.model.circ, 1, 0.05, self
+        )
 
         layout.addWidget(self.name_field)
         layout.addWidget(self.min_distance_field)
@@ -79,14 +85,6 @@ class SettingsFields(QWidget):
     def change_min_dist(self, dist: float):
         self.model.min_dist = dist
         self.emit_new_model()
-
-    @override
-    def mousePressEvent(self, event: QMouseEvent) -> None:
-        if event.button() == Qt.MouseButton.LeftButton:
-            # print("Click BG")
-            self.clicked.emit(Hint.DEFAULT)
-        else:
-            super().mousePressEvent(event)
 
     @Slot(DetParams)
     def load(self, model: DetParams):
@@ -132,26 +130,65 @@ class SimpleParamWidget(StyledGroupBox):
         self.setObjectName("Simple_param_widget_" + name)
 
         self.model: SimpleParam = model
-
         self.hint_id: Hint = hint_id
-
         self.step: float = step
 
-        # Main Parameter Enabled checkbox
-        layout = QVBoxLayout(self)
+        self.help_button: QPushButton
+        self.enabled_checkbox: QCheckBox
+        self.maxi_enabled_checkbox: QCheckBox
+        self.mini_label: QLabel
+        self.mini_spinbox: QDoubleSpinBox
+        self.maxi_spinbox: QDoubleSpinBox
+
+        self._init_layout()
+
+        self._init_load_model(maximum)
+
+        # Connect signals
+        # Allows for smart behavior without needing the control layer
+        _ = self.help_button.clicked.connect(self.send_hint)
+        _ = self.mini_spinbox.valueChanged.connect(self.on_mini_changed)
+        _ = self.maxi_spinbox.valueChanged.connect(self.on_maxi_changed)
+        _ = self.enabled_checkbox.checkStateChanged.connect(self.on_enabled_changed)
+        _ = self.maxi_enabled_checkbox.checkStateChanged.connect(
+            self.on_maxi_enabled_changed
+        )
+
+        self.on_model_load()
+
+    def _init_layout(self):
+        layout = QVBoxLayout()
         layout.setObjectName("Simple_Param_layout")
-        self.enabled_checkbox: QCheckBox = QCheckBox("Enabled", self)
-        check_state = _bool2CheckState(self.model.enabled)
-        self.enabled_checkbox.setCheckState(check_state)
-        layout.addWidget(self.enabled_checkbox)
+
+        top_layout = QHBoxLayout()
+        self.enabled_checkbox = QCheckBox("Enabled", self)
+        top_layout.addWidget(self.enabled_checkbox)
+        top_layout.addStretch()
+        self.help_button = QPushButton("help", self)
+        top_layout.addWidget(self.help_button)
+        layout.addLayout(top_layout)
 
         mini_layout = QHBoxLayout()
-        self.mini_label:QLabel = QLabel("Minimum", self)
+        self.mini_label = QLabel("Minimum", self)
         mini_layout.addWidget(self.mini_label)
-        self.mini_spinbox: QDoubleSpinBox = QDoubleSpinBox(self)
-        self.mini_spinbox.setMinimum(0)
+        self.mini_spinbox = QDoubleSpinBox(self)
+        mini_layout.addWidget(self.mini_spinbox)
+        layout.addLayout(mini_layout)
 
-        # setting maximum with priority for the model
+        maxi_layout = QHBoxLayout()
+        self.maxi_enabled_checkbox = QCheckBox("Maximum", self)
+        maxi_layout.addWidget(self.maxi_enabled_checkbox)
+        self.maxi_spinbox = QDoubleSpinBox(self)
+        maxi_layout.addWidget(self.maxi_spinbox)
+        layout.addLayout(maxi_layout)
+
+        self.setLayout(layout)
+
+    def _init_load_model(self, maximum: float | None):
+        general_check_state = _bool2CheckState(self.model.enabled)
+        self.enabled_checkbox.setCheckState(general_check_state)
+
+        self.mini_spinbox.setMinimum(0)
         if self.model.maxi is not None:
             self.mini_spinbox.setMaximum(self.model.maxi)
         elif maximum is not None:
@@ -160,18 +197,9 @@ class SimpleParamWidget(StyledGroupBox):
         self.mini_spinbox.setValue(self.model.mini)
         self.mini_spinbox.setSingleStep(self.step)
         self.mini_spinbox.setEnabled(self.model.enabled)
-        mini_layout.addWidget(self.mini_spinbox)
 
-        layout.addLayout(mini_layout)
-
-        maxi_layout = QHBoxLayout()
-
-        self.maxi_enabled_checkbox: QCheckBox = QCheckBox("Maximum", self)
-        check_state = _bool2CheckState(self.model.maxi is not None)
-        self.maxi_enabled_checkbox.setCheckState(check_state)
-        maxi_layout.addWidget(self.maxi_enabled_checkbox)
-
-        self.maxi_spinbox: QDoubleSpinBox = QDoubleSpinBox(self)
+        maxi_check_state = _bool2CheckState(self.model.maxi is not None)
+        self.maxi_enabled_checkbox.setCheckState(maxi_check_state)
         self.maxi_spinbox.setMinimum(self.model.mini)
         if maximum is not None:
             self.maxi_spinbox.setMaximum(maximum)
@@ -181,22 +209,6 @@ class SimpleParamWidget(StyledGroupBox):
         self.maxi_spinbox.setValue(maxi_value)
         enabled = self.model.enabled and (self.model.maxi is not None)
         self.maxi_spinbox.setEnabled(enabled)
-        maxi_layout.addWidget(self.maxi_spinbox)
-
-        layout.addLayout(maxi_layout)
-
-        self.setLayout(layout)
-
-        # Connect signals
-        # Allows for smart behavior without needing the control layer
-        _ = self.mini_spinbox.valueChanged.connect(self.on_mini_changed)
-        _ = self.maxi_spinbox.valueChanged.connect(self.on_maxi_changed)
-        _ = self.enabled_checkbox.checkStateChanged.connect(self.on_enabled_changed)
-        _ = self.maxi_enabled_checkbox.checkStateChanged.connect(
-            self.on_maxi_enabled_changed
-        )
-
-        self.on_model_load()
 
     @Slot(float)
     def on_maxi_changed(self, value: float):
@@ -306,15 +318,11 @@ class SimpleParamWidget(StyledGroupBox):
         # print("Simple Param: Unblocking outgoing signals")
         _ = self.blockSignals(block_state)
 
-    @override
-    def mousePressEvent(self, event: QMouseEvent) -> None:
-        if event.button() == Qt.MouseButton.LeftButton:
-            # print("Click SimpleParam")
-            parent = self.parent()
-            if isinstance(parent, SettingsFields):
-                parent.clicked.emit(self.hint_id)
-        else:
-            super().mousePressEvent(event)
+    @Slot()
+    def send_hint(self) -> None:
+        parent = self.parent()
+        if isinstance(parent, SettingsFields):
+            parent.hintRequested.emit(self.hint_id)
 
 
 class MinDistField(StyledGroupBox):
@@ -328,28 +336,38 @@ class MinDistField(StyledGroupBox):
         super().__init__("Minimum distance", parent)
         self.setObjectName("Minimum_distance_field")
 
+        self.spinbox: QDoubleSpinBox
+        self.help_button: QPushButton
+        self.hint_id: Hint = Hint.MIN_DIST
+
         layout = QHBoxLayout(self)
-        self.spinbox: QDoubleSpinBox = QDoubleSpinBox(self)
+        self.spinbox = QDoubleSpinBox(self)
+        self.spinbox.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum
+        )
+        layout.addWidget(self.spinbox)
+        self.help_button = QPushButton("help", self)
+        self.help_button.setSizePolicy(
+            QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Minimum
+        )
+        layout.addWidget(self.help_button)
+        self.setLayout(layout)
+
         if value is not None:
             self.spinbox.setValue(value)
         self.spinbox.setMinimum(0.01)
         self.spinbox.setMaximum(4000)
         self.spinbox.setSingleStep(1)
         self.spinbox.setSuffix("px")
-        layout.addWidget(self.spinbox)
-        self.setLayout(layout)
 
         _ = self.spinbox.valueChanged.connect(self.valueChanged)
+        _ = self.help_button.clicked.connect(self.send_hint)
 
-    @override
-    def mousePressEvent(self, event: QMouseEvent) -> None:
-        if event.button() == Qt.MouseButton.LeftButton:
-            # print("Click Min dist")
-            parent = self.parent()
-            if isinstance(parent, SettingsFields):
-                parent.clicked.emit(Hint.MIN_DIST)
-        else:
-            super().mousePressEvent(event)
+    @Slot()
+    def send_hint(self) -> None:
+        parent = self.parent()
+        if isinstance(parent, SettingsFields):
+            parent.hintRequested.emit(self.hint_id)
 
 
 class NameField(StyledGroupBox):
@@ -364,16 +382,6 @@ class NameField(StyledGroupBox):
         self.setLayout(layout)
 
         _ = self.field.textChanged.connect(self.valueChanged)
-
-    @override
-    def mousePressEvent(self, event: QMouseEvent) -> None:
-        if event.button() == Qt.MouseButton.LeftButton:
-            # print("Click name field")
-            parent = self.parent()
-            if isinstance(parent, SettingsFields):
-                parent.clicked.emit(Hint.COLORS)
-        else:
-            super().mousePressEvent(event)
 
 
 def _checkState2Bool(check_state: Qt.CheckState) -> bool:

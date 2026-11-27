@@ -66,7 +66,7 @@ class DetectionSettings(QWidget):
         layout.addWidget(split)
         self.setLayout(layout)
 
-        _ = self.fields.clicked.connect(self.help_panel.select_hint)
+        _ = self.fields.hintRequested.connect(self.help_panel.select_hint)
         _ = self.fields.modelChanged.connect(self.label_categories.update_focused_model)
         _ = self.label_categories.focused_category_changed.connect(self.fields.load)
         _ = self.label_categories.model_list_changed.connect(self.handle_models_change)
