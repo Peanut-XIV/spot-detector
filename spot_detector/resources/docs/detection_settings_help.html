@@ -156,14 +156,14 @@
     <p>
       The minimum distance is not really a morphological criterion, but it allows to filter
       particles that are too close to one another. It does so by measuring the distance between two
-      contours that are not containing one-another and rejecting them if they are too close.
+      contours that are not containing one-another and count them as one if they are too close.
+      This is an advanced setting and can usually be left at it's default value (0.01 px).
     </p>
 
     <p>
-      This is an advanced setting that can be left at it's default value (0.01 px). If you consider
-      that particles that are too close to one another must be counted as one, you can set the
-      distance at which the behavior happens here. The distance must be given in pixels and can be
-      measured using an image analysis software like imageJ.
+      However, if you wish to group particles too close to one another, you can set the distance at
+      which the grouping happens here. The distance must be given in pixels and can be measured
+      using an image analysis software like imageJ.
     </p>
 
 
@@ -179,9 +179,29 @@
     </p>
 
     <p>
-      You can set an area filter by clicking the checkbox next to `Filter By Area` and set the
-      minimum and maximum areas in pixels. If you wish to set a maximum without a minimum, you can
-      do so by setting the minimum value to 0. Also, the <b>minimum</b> value is <b>inclusive</b>,
+      You may need this filter to ignore spots that are too small to be particles, like noise
+      from your camera's sensor, or to count local maxima in large clusters. However, please
+      consider that noise can be better mitigated with longer exposures for thermal noise
+      (random brightness fluctuations on each pixel, looks like TV static), and a correctly setup
+      dust filter for dead pixels.
+    </p>
+
+    <p>
+      You can set a minimum area filter by clicking the <tt>Enable</tt> checkbox and set the minimum
+      area in pixels in the <tt>minimum</tt> field.
+    </p>
+
+    <p>
+      If you want to set a minimum and a maximum, first set a minimum area and then click the
+      checkbox next to <tt>maximum</tt> and set the maximum area in the following field.
+    </p>
+
+    <p>
+      If you wish to set a maximum without a minimum, you can do so by setting the minimum value to 0.
+    </p>
+
+    <p>
+      Also, the <b>minimum</b> value is <b>inclusive</b>,
       this means that any particle with an apparent area strictly smaller than <b>minimum</b> will
       be discarded. However, the <b>maximum </b> value is <b>exclusive</b>, any particle with an
       apparent area larger <b>or equal</b> to <b>maximum</b> will be discarded.
@@ -202,14 +222,6 @@
     </p>
 
     <p>
-      Like in filtering by area, if you wish to set a maximum without a minimum, you can do so by
-      setting the minimum value to 0. Also, the <b>minimum</b> value is <b>inclusive</b>, this
-      means that any particle with an apparent circularity strictly smaller than <b>minimum</b>
-      will be discarded. However, the <b>maximum </b> value is <b>exclusive</b>, any particle with
-      an apparent circularity larger <b>or equal</b> to <b>maximum</b> will be discarded.
-    </p>
-
-    <p>
       Circularity is computed from the area and the perimeter of the shape with the following
       formula :
     </p>
@@ -227,6 +239,27 @@
       <tr> <td>Regular Triangle</td> <td>0.6046</td> </tr>
     </table>
 
+    <p>
+      Like in filtering by area, you can set a minimum circularity filter by clicking the
+      <tt>Enable</tt> checkbox and set the minimum circularity in the <tt>minimum</tt> field.
+    </p>
+
+    <p>
+      If you want to set a minimum and a maximum, first set a minimum circularity and then click
+      the checkbox next to <tt>maximum</tt> and set the maximum circularity in the following field.
+    </p>
+
+    <p>
+      If you wish to set a maximum without a minimum, you can do so by setting the minimum value to 0.
+    </p>
+
+    <p>
+      Also, the <b>minimum</b> value is <b>inclusive</b>, this means that any particle with an
+      apparent circularity strictly smaller than <b>minimum</b> will be discarded. However, the
+      <b>maximum </b> value is <b>exclusive</b>, any particle with an apparent circularity larger
+      <b>or equal</b> to <b>maximum</b> will be discarded.
+    </p>
+
 
 
     <hr>
@@ -241,14 +274,6 @@
       parameter that allows you to detect particles with a specific shape. 
     </p>
 
-    <p>
-      Again, like in `Filter by Area`, if you wish to set a maximum without a minimum, you can do
-      so by setting the minimum value to 0. Also, the <b>minimum</b> value is <b>inclusive</b>,
-      this means that any particle with an apparent convexity strictly smaller than <b>minimum</b>
-      will be discarded. However, the <b>maximum </b> value is <b>exclusive</b>, any particle with
-      an apparent convexity larger <b>or equal</b> to <b>maximum</b> will be discarded.
-    </p>
-
     <div class="figure">
       <p align="center">
         <img src="../images/convexity.png" width="300">
@@ -257,6 +282,28 @@
         <i>an example of a shape's convex hull</i>
       </p>
     </div>
+
+    <p>
+      Again, like in filtering by area or circularity, you can set a minimum convexity filter by
+      clicking the <tt>Enable</tt> checkbox and set the minimum convexity in the <tt>minimum</tt>
+      field.
+    </p>
+
+    <p>
+      If you want to set a minimum and a maximum, first set a minimum convexity and then click the
+      checkbox next to <tt>maximum</tt> and set the maximum convexity in the following field.
+    </p>
+
+    <p>
+      If you wish to set a maximum without a minimum, you can do so by setting the minimum value to 0.
+    </p>
+
+    <p>
+      Also, the <b>minimum</b> value is <b>inclusive</b>, this means that any particle
+      with an apparent convexity strictly smaller than <b>minimum</b> will be discarded. However,
+      the <b>maximum </b> value is <b>exclusive</b>, any particle with an apparent convexity larger
+      <b>or equal</b> to <b>maximum</b> will be discarded.
+    </p>
 
   </body>
 </html>
